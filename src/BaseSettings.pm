@@ -55,13 +55,24 @@ sub handler {
 	my ($class, $client, $params) = @_;
 
 	my %currentSubPages = ();
+	my %subPageGroups = ();
 	for my $key (keys %subPages) {
 		my $pages = $subPages{$key}->pages($client,$params);
 		for my $page (@$pages) {
 			$currentSubPages{$page->{'name'}} = $page->{'page'};
+			$subPageGroups{$page->{'name'}} = $page->{'group'} || 'general';
 		}
 	}
 	$params->{'subpages'} = \%currentSubPages;
+	# The user's own styles are listed first, so they aren't lost among all
+	# the online styles.
+	$params->{'subpagegroups'} = [
+		grep { @{$_->{'names'}} }
+		map {
+			my $group = $_;
+			{ 'id' => $group, 'names' => [ sort grep { $subPageGroups{$_} eq $group } keys %currentSubPages ] };
+		} qw(own general online)
+	];
 	$params->{'subpage'} = $class->currentPage($client,$params);
 	$params->{'licensemanager'} = 1; #Plugins::CustomClockHelper::Plugin::isPluginsInstalled($client,'LicenseManagerPlugin');
 	#my $validateRequest = Slim::Control::Request::executeRequest($client,['licensemanager','validate','application:CustomClock']);

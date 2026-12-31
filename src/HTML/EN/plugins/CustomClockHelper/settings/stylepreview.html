@@ -4,9 +4,9 @@
 		<b>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW" | string %]</b>
 		<select id="cchPreviewModel"></select>
 		<label><input type="checkbox" id="cchPreviewBoxes" checked>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_BOXES" | string %]</label>
-		<span id="cchPreviewPos" style="margin-left:1em;font-family:monospace;"></span>
 	</div>
 	<canvas id="cchPreviewCanvas" tabindex="0" width="480" height="272" style="border:1px solid #888;max-width:100%;cursor:crosshair;background:#000;"></canvas>
+	<div id="cchPreviewPos" style="font-family:monospace;height:1.4em;line-height:1.4em;overflow:hidden;"></div>
 	<div class="prefDesc" style="font-size:smaller;max-width:480px;">[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_DESC" | string %]</div>
 </div>
 <script type="text/javascript">
@@ -328,20 +328,27 @@
 		};
 	}
 
+	function inside(point, b) {
+		return point.x >= b[0] && point.x < b[0] + b[2] && point.y >= b[1] && point.y < b[1] + b[3];
+	}
+
 	// The item being edited wins, so it can be dragged when items overlap
-	// (such as a text and its shadow).
+	// (such as a text and its shadow). It can be grabbed anywhere in its box
+	// where there is no other item, also when its text is empty.
 	function hit(point) {
 		var found = 0;
+		var inCurrentBox = false;
 		for (var i = boxes.length - 1; i >= 0; i--) {
-			var b = boxes[i].hit;
-			if (point.x >= b[0] && point.x < b[0] + b[2] && point.y >= b[1] && point.y < b[1] + b[3]) {
-				if (boxes[i].no === currentItemNo) {
+			var isCurrent = boxes[i].no === currentItemNo;
+			inCurrentBox = inCurrentBox || (isCurrent && inside(point, boxes[i].box));
+			if (inside(point, boxes[i].hit)) {
+				if (isCurrent) {
 					return currentItemNo;
 				}
 				found = found || boxes[i].no;
 			}
 		}
-		return found;
+		return found || (inCurrentBox ? currentItemNo : 0);
 	}
 
 	function setPosition(x, y) {
@@ -352,6 +359,15 @@
 			changed = true;
 			draw();
 		}
+	}
+
+	// A hand shows that the item being edited can be dragged, a pointer that
+	// clicking opens another item.
+	function updateCursor(point) {
+		var target = dragging ? currentItemNo : hit(point);
+		canvas.style.cursor = dragging ? 'grabbing'
+			: !target ? (currentItemNo > 0 ? 'crosshair' : 'default')
+			: target === currentItemNo ? 'grab' : 'pointer';
 	}
 
 	var dragOffset = null;
@@ -372,6 +388,7 @@
 			dragging = true;
 			canvas.focus();
 			setPosition(point.x - dragOffset.x, point.y - dragOffset.y);
+			updateCursor(point);
 			event.preventDefault();
 		}
 	});
@@ -381,6 +398,7 @@
 		if (dragging) {
 			setPosition(point.x - dragOffset.x, point.y - dragOffset.y);
 		}
+		updateCursor(point);
 	});
 	// Arrow keys nudge the item being edited by 1 pixel, with Shift by 10.
 	canvas.addEventListener('keydown', function(event) {
@@ -392,8 +410,9 @@
 			event.preventDefault();
 		}
 	});
-	window.addEventListener('mouseup', function() {
+	window.addEventListener('mouseup', function(event) {
 		dragging = false;
+		updateCursor(canvasPoint(event));
 	});
 	canvas.addEventListener('mouseleave', function() {
 		posLabel.textContent = '';

@@ -104,7 +104,7 @@ sub currentPage {
 sub pages {
 	my ($class, $client, $params) = @_;
 	my @pages = ();
-	my $styles = Plugins::CustomClockHelper::Plugin::getStyles();
+	my ($styles, undef, $localKeys) = Plugins::CustomClockHelper::Plugin::getStyles();
 
 	my $galleryicon = 0;
 	my $request = Slim::Control::Request::executeRequest(undef,['can','gallery','random','?']);
@@ -158,6 +158,7 @@ sub pages {
 			my %page = (
 				'name' => Slim::Utils::Strings::string('PLUGIN_CUSTOMCLOCKHELPER_STYLESETTINGS')." ".$key,
 				'page' => page()."?style=".escape($key),
+				'group' => $localKeys->{$key} ? 'own' : 'online',
 			);
 			push @pages,\%page;
 		}
