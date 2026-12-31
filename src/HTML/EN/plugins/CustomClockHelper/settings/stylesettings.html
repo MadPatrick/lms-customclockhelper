@@ -10,8 +10,8 @@
 	[% ELSE %]
 			<style type="text/css">
 				#cchEditor { display: flex; flex-wrap: wrap; gap: 0 2em; align-items: flex-start; }
-				#cchEditor > #cchPreview { position: sticky; top: 0; flex: 0 1 auto; max-width: 100%; }
-				#cchEditor > #cchItem { flex: 1 1 22em; min-width: 0; }
+				#cchEditor > #cchPreview { position: sticky; top: 0; flex: 0 1 auto; max-width: min(100%, 562px); }
+				#cchEditor > #cchItem { flex: 1 1 27em; min-width: 0; }
 				#cchItem td { padding: 3px 8px 3px 0; }
 				#cchItem input[type=text], #cchItem select { max-width: 100%; width: auto; }
 				#cchStyle { margin-top: 1em; }
@@ -20,7 +20,7 @@
 				#cchEditor .cchStyleTable { width: 100%; }
 				#cchEditor .cchStyleTable td:first-child { width: 1%; }
 				#cchEditor .cchStyleTable input[type=text] { width: 100%; max-width: 26em; box-sizing: border-box; }
-				#cchPreviewCanvas { max-width: min(100%, 560px); max-height: 600px; }
+				#cchPreviewCanvas { max-width: 100%; max-height: 600px; box-sizing: border-box; }
 				.cchStyleTable .cchCheckbox { display: inline-block; margin-right: 1.5em; white-space: nowrap; }
 				#cchStyle > summary { cursor: pointer; font-weight: bold; padding: 0.5em 0; }
 			</style>
