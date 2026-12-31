@@ -513,7 +513,14 @@ function preview(canvas, style) {
 			draw();
 		};
 		form.addEventListener('input', formChanged);
-		form.addEventListener('change', formChanged);
+		// The Material skin sends change events for lists that don't bubble, so
+		// catch them on the way down, and handle them after the list's own
+		// handlers have filled in their fields.
+		form.addEventListener('change', function(event) {
+			setTimeout(function() {
+				formChanged(event);
+			}, 0);
+		}, true);
 	}
 	modelSelect.addEventListener('change', draw);
 	boxesCheckbox.addEventListener('change', draw);
