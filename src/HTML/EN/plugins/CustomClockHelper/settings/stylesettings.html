@@ -14,7 +14,7 @@
 				#cchEditor { display: flex; flex-wrap: wrap; gap: 0 2em; align-items: flex-start; }
 				#cchEditor > #cchPreview { position: sticky; top: 0; flex: 0 1 auto; max-width: 100%; z-index: 1; }
 				#cchEditor > #cchItem { flex: 1 1 22em; min-width: 0; }
-				#cchItem td { padding: 1px 6px 1px 0; }
+				#cchItem td { padding: 3px 8px 3px 0; }
 				#cchItem input[type=text], #cchItem select { max-width: 100%; width: auto; }
 				#cchStyle { margin-top: 1em; }
 				#cchStyle > summary { cursor: pointer; font-weight: bold; padding: 0.5em 0; }
@@ -23,21 +23,18 @@
 				[% PROCESS plugins/CustomClockHelper/settings/stylepreview.html %]
 				<div id="cchItem"><table border="0">
 				<tr><td><b>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLESETTINGS_ITEMS"|string %]</b></td><td>
-					<select name="items" onchange="location.href=options[selectedIndex].value">
+					<select name="items" id="cchItemPicker" onchange="location.href=options[selectedIndex].value">
 					<option name="0" id="0" value="[% webroot %]settings/server/plugins/CustomClockHelper/settings/stylesettings.html?style=[% pluginCustomClockHelperStyle | uri %]"></option>
 					<option name="new" id="new" value="[% webroot %]settings/server/plugins/CustomClockHelper/settings/stylesettings.html?style=[% pluginCustomClockHelperStyle | uri %]&itemnew=1">New item...</option>
 					[%- FOREACH item = pluginCustomClockHelperStyleItems %]
 						<option name="[% item.id | html %]" id="[% item.id | html %]" value="[% webroot %]settings/server/plugins/CustomClockHelper/settings/stylesettings.html?style=[% pluginCustomClockHelperStyle | uri %]&pluginCustomClockHelperStyleItemNo=[% item.id | uri %]" [% IF item.id == pluginCustomClockHelperStyleItemNo %]selected[% END %]>[% item.name | html %]</option>
 					[%- END %]
 					</select>
-					<input type="button" value="Delete" onclick="location.href='[% webroot %]settings/server/plugins/CustomClockHelper/settings/stylesettings.html?style=[% pluginCustomClockHelperStyle | uri %]&property_name=[% pluginCustomClockHelperStyle | uri %]&pluginCustomClockHelperStyleItemNo=[% pluginCustomClockHelperStyleItemNo | uri %]&saveSettings=1&itemdelete=1'">
+					[% IF pluginCustomClockHelperStyleItemNo %]<input type="button" value="[% "DELETE" | string %]" onclick="location.href='[% webroot %]settings/server/plugins/CustomClockHelper/settings/stylesettings.html?style=[% pluginCustomClockHelperStyle | uri %]&property_name=[% pluginCustomClockHelperStyle | uri %]&pluginCustomClockHelperStyleItemNo=[% pluginCustomClockHelperStyleItemNo | uri %]&saveSettings=1&itemdelete=1'">[% END %]
 				</td></tr>
 
 				[% IF pluginCustomClockHelperStyleItemNo %]
 				<input type="hidden" name="pluginCustomClockHelperStyleItemNo" value="[% pluginCustomClockHelperStyleItemNo | html %]">
-				[% END %]
-				[% IF pluginCustomClockHelperStyleItemProperties.size %]
-				<tr><td colspan="2"><input type="checkbox" id="cchShowEmpty"><label for="cchShowEmpty">[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_SHOW_EMPTY" | string %]</label></td></tr>
 				[% END %]
 				[%- FOREACH property IN pluginCustomClockHelperStyleItemProperties %]
 					<tr class="cchItemRow" data-property="[% property.id | html %]">
@@ -99,6 +96,7 @@
 					[%- END %]
 				</table></div>
 			</div>
+			[% PROCESS plugins/CustomClockHelper/settings/styleitemeditor.html %]
 			<details id="cchStyle"><summary>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLE_PROPERTIES" | string %]</summary>
 		[% END %]
 		<table border="0">
@@ -158,41 +156,6 @@
 			[%- END %]
 		</table>
 		[% IF pluginCustomClockHelperStyle %]</details>[% END %]
-		<script type="text/javascript">
-		// Optional item properties without a value are hidden until asked for.
-		// They stay in the form, so saving works the same either way.
-		(function() {
-			var toggle = document.getElementById('cchShowEmpty');
-			if (!toggle) {
-				return;
-			}
-			var basic = /^(itemtype|text|sdtformat|format|logotype|period|color|posx|posy|width|align|fontsize)$/;
-			var hidden = [];
-			var rows = document.querySelectorAll('tr.cchItemRow');
-			for (var i = 0; i < rows.length; i++) {
-				var name = rows[i].getAttribute('data-property');
-				var field = document.getElementsByName('itemproperty_' + name)[0];
-				if (field && field.value === '' && !basic.test(name)) {
-					hidden.push(rows[i]);
-				}
-			}
-			function update() {
-				for (var i = 0; i < hidden.length; i++) {
-					hidden[i].style.display = toggle.checked ? '' : 'none';
-				}
-			}
-			try {
-				toggle.checked = localStorage.getItem('cchShowEmpty') === '1';
-			} catch (e) {}
-			toggle.addEventListener('change', function() {
-				try {
-					localStorage.setItem('cchShowEmpty', toggle.checked ? '1' : '0');
-				} catch (e) {}
-				update();
-			});
-			update();
-		})();
-		</script>
 	[% END %]
 [% PROCESS settings/footer.html %]
 

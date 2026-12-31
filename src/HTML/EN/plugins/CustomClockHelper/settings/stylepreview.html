@@ -44,7 +44,7 @@
 	var playerId = null;
 	var playerLookup = null;
 	var dragging = false;
-	var changed = false;
+	var changed = /[?&]itemtypechange=1/.test(location.search);
 	var backgroundImage = null;
 
 	var models = (style.models && style.models.length) ? style.models : ['touch'];
@@ -191,18 +191,20 @@
 	// SuperDateTime texts are fetched from the server, the way the applet does it.
 	function sdtText(format, period) {
 		var key = period + '\n' + format;
-		if (sdtCache[key] === undefined) {
-			sdtCache[key] = format;
+		var cached = sdtCache[key] = sdtCache[key] || { text: format, time: 0 };
+		// Refresh now and then: right after a server start there is no weather yet.
+		if (Date.now() - cached.time > 30000) {
+			cached.time = Date.now();
 			findPlayer(function(player) {
 				rpc(player, ['sdtMacroString', 'format:' + format, 'period:' + period], function(result) {
 					if (result && result.macroString !== undefined) {
-						sdtCache[key] = String(result.macroString);
+						cached.text = String(result.macroString);
 						draw();
 					}
 				});
 			});
 		}
-		return sdtCache[key];
+		return cached.text;
 	}
 
 	function itemText(item) {
@@ -223,7 +225,7 @@
 		var height = num(item.height, fontSize + (str(item.animate, 'true') === 'true' ? Math.ceil(fontSize / 5) : 0));
 		var width = num(item.width, W - x);
 		var margin = num(item.margin, 10);
-		var align = str(item.align, 'center');
+		var align = str(item.align, 'center').replace(/^(top|bottom)-/, '').replace(/^(top|bottom)$/, 'center');
 		ctx.font = 'bold ' + fontSize + 'px FreeSans, Arial, Helvetica, sans-serif';
 		ctx.fillStyle = color(item.color);
 		ctx.textBaseline = 'middle';
@@ -297,7 +299,7 @@
 			var box = null;
 			if (/text$/.test(type)) {
 				box = drawText(item, W);
-			} else if (/icon$/.test(type) || /^cover/.test(type)) {
+			} else if (/(icon|image|meter)$/.test(type) || /^cover/.test(type)) {
 				box = drawIcon(item, /^cover/.test(type) ? coverSize : 64);
 			}
 			if (box) {

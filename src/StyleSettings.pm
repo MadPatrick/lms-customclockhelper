@@ -335,6 +335,11 @@ sub handler {
 	if(defined($style) && ref($style->{'items'}) eq 'ARRAY' && $params->{'pluginCustomClockHelperStyleItemNo'}) {
 		my $items = $style->{'items'};
 		my $currentItem = ref($items->[$params->{'pluginCustomClockHelperStyleItemNo'}-1]) eq 'HASH' ? $items->[$params->{'pluginCustomClockHelperStyleItemNo'}-1] : {};
+		if($params->{'itemtypechange'} && !$params->{'saveSettings'}) {
+			# Another type was chosen in the form: show the fields of that type
+			# with the values entered so far, without saving anything.
+			$currentItem = { map { /^itemproperty_(.+)$/ && !ref($params->{$_}) ? ($1 => $params->{$_}) : () } keys %$params };
+		}
 		my $itemtype = $currentItem->{'itemtype'} || "timetext";
 			for my $property (keys %$currentItem) {
 				if($currentItem->{$property} ne "" && isItemTypeParameter($itemtype,$property)) {
@@ -1018,14 +1023,45 @@ sub handler {
 	if(defined($style)) {
 		$params->{'pluginCustomClockHelperStyle'} = Plugins::CustomClockHelper::Plugin::getStyleKey($style);
 		$params->{'pluginCustomClockHelperPreview'} = getPreviewJSON($style);
+		$params->{'pluginCustomClockHelperLabels'} = getLabelsJSON($style, \@itemproperties);
 	}
 	$params->{'pluginCustomClockHelperStyleProperties'} = \@properties;
 
 	return $class->SUPER::handler($client, $params);
 }
 
-# Style data for the live preview on the style settings page, as a JSON
-# literal that is safe to embed inside a <script> element.
+# Readable names for the item editor: every id that has a translation, the
+# others are shown as they are.
+sub getLabelsJSON {
+	my ($style, $itemproperties) = @_;
+
+	my @ids = map { "ui_$_" } qw(on custom customcolor auto newitem chooseitem);
+	push @ids, map { "group_$_" } qw(content position look advanced);
+	push @ids, map { "typegroup_$_" } qw(time text weather music analog status meter sport other);
+	push @ids, map { "align_$_" } qw(left center right top bottom top-left top-right bottom-left bottom-right);
+	for my $property (@$itemproperties) {
+		push @ids, "prop_".$property->{'id'};
+		my $kind = { 'itemtype' => 'type', 'period' => 'period' }->{$property->{'id'}};
+		if($kind && ref($property->{'values'}) eq 'ARRAY') {
+			push @ids, map { $kind."_".$_->{'id'} } @{$property->{'values'}};
+		}
+	}
+	if(ref($style->{'items'}) eq 'ARRAY') {
+		push @ids, map { "type_".$_->{'itemtype'} } grep { ref($_) eq 'HASH' && $_->{'itemtype'} && !ref($_->{'itemtype'}) } @{$style->{'items'}};
+	}
+
+	my %labels = ();
+	for my $id (@ids) {
+		my $token = 'SETUP_PLUGIN_CUSTOMCLOCKHELPER_'.uc($id);
+		$token =~ s/[^A-Z0-9_]/_/g;
+		if(Slim::Utils::Strings::stringExists($token)) {
+			$labels{$id} = Slim::Utils::Strings::string($token);
+		}
+	}
+	return encodeForScript(\%labels) || '{}';
+}
+
+# Style data for the live preview on the style settings page.
 sub getPreviewJSON {
 	my $style = shift;
 
@@ -1036,10 +1072,17 @@ sub getPreviewJSON {
 	for my $key (qw(background backgroundtype)) {
 		$preview->{$key} = $style->{$key} if defined($style->{$key}) && !ref($style->{$key});
 	}
-	my $json = eval { JSON::XS->new->ascii->canonical->encode($preview) };
+	return encodeForScript($preview) || 'null';
+}
+
+# JSON that is safe to embed inside a <script> element.
+sub encodeForScript {
+	my $data = shift;
+
+	my $json = eval { JSON::XS->new->ascii->canonical->encode($data) };
 	if($@ || !defined($json)) {
-		$log->warn("Unable to encode style preview: $@");
-		return 'null';
+		$log->warn("Unable to encode data for the style page: $@");
+		return undef;
 	}
 	$json =~ s/</\\u003c/g;
 	$json =~ s/>/\\u003e/g;
