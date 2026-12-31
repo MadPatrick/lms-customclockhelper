@@ -137,6 +137,7 @@ sub pages {
 	my %page = (
 		'name' => Slim::Utils::Strings::string('PLUGIN_CUSTOMCLOCKHELPER_STYLESETTINGS')." ".Slim::Utils::Strings::string('SETUP_PLUGIN_CUSTOMCLOCKHELPER_NEWSTYLE'),
 		'page' => page(),
+		'action' => 'new',
 	);
 	push @pages,\%page;
 	for my $key (keys %$styles) {

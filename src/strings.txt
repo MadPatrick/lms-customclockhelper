@@ -45,8 +45,21 @@ SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLESETTINGS_ITEMADD
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLESETTINGS_ITEMS
 	EN	Items
 
-SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLESETTINGS_EXPORT
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_ACTION_NEW
+	EN	New style
+	NL	Nieuwe stijl
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_ACTION_IMPORT
+	EN	Import
+	NL	Importeren
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_ACTION_EXPORT
 	EN	Export
+	NL	Exporteren
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_CHOOSESTYLE
+	EN	Choose a style...
+	NL	Kies een stijl...
 
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_SETTINGS_IMPORT
 	EN	Import...
@@ -147,8 +160,8 @@ SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_UNSAVED
 	NL	Dit item openen en de niet-opgeslagen wijzigingen weggooien?
 
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLE_PROPERTIES
-	EN	General style settings (name, models, background, export)
-	NL	Algemene stijlinstellingen (naam, modellen, achtergrond, export)
+	EN	General style settings (name, models, background)
+	NL	Algemene stijlinstellingen (naam, modellen, achtergrond)
 
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_UI_ON
 	EN	On

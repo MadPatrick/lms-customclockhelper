@@ -56,9 +56,15 @@ sub handler {
 
 	my %currentSubPages = ();
 	my %subPageGroups = ();
+	my %actions = ();
 	for my $key (keys %subPages) {
 		my $pages = $subPages{$key}->pages($client,$params);
 		for my $page (@$pages) {
+			if($page->{'action'}) {
+				# Shown as a button instead of an entry in the list
+				$actions{$page->{'action'}} = $page;
+				next;
+			}
 			$currentSubPages{$page->{'name'}} = $page->{'page'};
 			$subPageGroups{$page->{'name'}} = $page->{'group'} || 'general';
 		}
@@ -74,6 +80,8 @@ sub handler {
 		} qw(own general online)
 	];
 	$params->{'subpage'} = $class->currentPage($client,$params);
+	$params->{'subpageactions'} = [ map { { 'id' => $_, 'page' => $actions{$_}->{'page'} } } grep { $actions{$_} } qw(new import) ];
+	($params->{'subpageaction'}) = grep { $actions{$_}->{'name'} eq $params->{'subpage'} } keys %actions;
 	$params->{'licensemanager'} = 1; #Plugins::CustomClockHelper::Plugin::isPluginsInstalled($client,'LicenseManagerPlugin');
 	#my $validateRequest = Slim::Control::Request::executeRequest($client,['licensemanager','validate','application:CustomClock']);
 	$params->{'licensed'} = 1; #$validateRequest->getResult("result");
