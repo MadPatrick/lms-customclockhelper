@@ -351,6 +351,9 @@
 				}
 				if (/^(width|height)$/.test(name)) {
 					el.placeholder = label('ui', 'auto');
+				} else if (name === 'order') {
+					// The layer the applet uses when none is entered.
+					el.placeholder = /^cover/.test(type) ? '2' : '4';
 				}
 				choice(name, cell);
 			}
