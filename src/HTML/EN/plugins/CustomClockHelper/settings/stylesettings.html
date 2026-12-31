@@ -150,6 +150,52 @@
 				</tr>
 			[%- END %]
 		</table>
+		<script type="text/javascript">
+		// A list with the wallpapers of the Squeezebox Touch for the background.
+		// The text field only shows for an image of your own.
+		(function() {
+			var input = document.getElementById('property_background');
+			if (!input) {
+				return;
+			}
+			var PATH = 'applets/SetupWallpaper/wallpaper/fab4_';
+			var CUSTOM = 'custom';
+			var select = document.createElement('select');
+			function add(value, text) {
+				var option = document.createElement('option');
+				option.value = value;
+				option.text = text;
+				select.appendChild(option);
+			}
+			add('', '[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_UI_NONE" | string | replace("'", "\\'") %]');
+			['Allegro', 'Black', 'Encore', 'Harmony', 'Nocturne', 'Quartet', 'Sonata', 'Symphony', 'Vibrato'].forEach(function(name) {
+				add(PATH + name.toLowerCase() + '.png', name + ' (Touch)');
+			});
+			add(CUSTOM, '[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_UI_OWNIMAGE" | string | replace("'", "\\'") %]');
+			select.value = input.value;
+			if (select.selectedIndex < 0) {
+				select.value = CUSTOM;
+			}
+			function update() {
+				input.style.display = select.value === CUSTOM ? '' : 'none';
+			}
+			select.addEventListener('change', function() {
+				var own = select.value === CUSTOM;
+				update();
+				if (own && input.value.indexOf(PATH) === 0) {
+					input.value = '';
+				} else if (!own) {
+					input.value = select.value;
+				}
+				input.dispatchEvent(new Event('change', { bubbles: true }));
+				if (own) {
+					input.focus();
+				}
+			});
+			input.parentNode.insertBefore(select, input);
+			update();
+		})();
+		</script>
 		[% IF pluginCustomClockHelperStyle %]</details>
 			[% PROCESS plugins/CustomClockHelper/settings/styleitemeditor.html %]
 		[% ELSE %]</div></div>[% END %]

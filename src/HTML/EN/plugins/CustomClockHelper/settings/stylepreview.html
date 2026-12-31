@@ -79,7 +79,13 @@ function preview(canvas, style) {
 
 	function loadBackground(url) {
 		backgroundImage = null;
-		if (url) {
+		// A path is a file on the device itself. The preview takes the same
+		// wallpaper from the source of the device's software.
+		var wallpaper = /^applets\/SetupWallpaper\/wallpaper\/(fab4_\w+\.png)$/.exec(url || '');
+		if (wallpaper) {
+			url = 'https://raw.githubusercontent.com/LMS-Community/squeezeplay/public/7.8/src/squeezeplay_fab4/share/applets/SetupWallpaper/wallpaper/' + wallpaper[1];
+		}
+		if (/^https?:/.test(url || '')) {
 			backgroundImage = new Image();
 			backgroundImage.onload = draw;
 			backgroundImage.src = url;
@@ -506,7 +512,7 @@ function preview(canvas, style) {
 			} else if (name === 'property_backgroundtype') {
 				style.backgroundtype = event.target.value;
 			} else if (name === 'property_background' && event.type === 'change') {
-				loadBackground(event.target.value);
+				loadBackground(event.target.value.trim());
 			} else if (name === 'property_fonturl' && event.type === 'change') {
 				style.fonturl = event.target.value.trim();
 			}
