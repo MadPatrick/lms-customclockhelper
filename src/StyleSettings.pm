@@ -1030,6 +1030,9 @@ sub handler {
 		$params->{'pluginCustomClockHelperStyle'} = Plugins::CustomClockHelper::Plugin::getStyleKey($style);
 		$params->{'pluginCustomClockHelperPreview'} = getPreviewJSON($style);
 		$params->{'pluginCustomClockHelperLabels'} = getLabelsJSON($style, \@itemproperties);
+		if(grep { $_->{'id'} eq 'fontfile' } @itemproperties) {
+			$params->{'pluginCustomClockHelperFonts'} = encodeForScript(Plugins::CustomClockHelper::Fonts::getFonts());
+		}
 	}
 	$params->{'pluginCustomClockHelperStyleProperties'} = \@properties;
 
@@ -1041,7 +1044,8 @@ sub handler {
 sub getLabelsJSON {
 	my ($style, $itemproperties) = @_;
 
-	my @ids = map { "ui_$_" } qw(on custom customcolor auto newitem chooseitem none);
+	my @ids = map { "ui_$_" } qw(on custom customcolor auto newitem chooseitem none defaultfont fontmissing);
+	push @ids, 'prop_font';
 	push @ids, map { "group_$_" } qw(content position look advanced);
 	push @ids, map { "typegroup_$_" } qw(time text weather music analog status meter sport other);
 	push @ids, map { "align_$_" } qw(left center right top bottom top-left top-right bottom-left bottom-right);

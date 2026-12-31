@@ -31,6 +31,7 @@ function preview(canvas, style) {
 	var currentItemNo = parseInt('[% pluginCustomClockHelperStyleItemNo | html %]', 10) || 0;
 	var itemUrl = '[% webroot %]settings/server/plugins/CustomClockHelper/settings/stylesettings.html?style=[% pluginCustomClockHelperStyle | uri %]&pluginCustomClockHelperStyleItemNo=';
 	var jsonUrl = '[% webroot %]jsonrpc.js';
+	var fontUrl = '[% webroot %]plugins/CustomClockHelper/font.binfile';
 	if (!style || !canvas) {
 		return;
 	}
@@ -240,6 +241,30 @@ function preview(canvas, style) {
 		return str(item.text, str(item.sdtformat, str(item.format, type)));
 	}
 
+	// Fonts of the user's own styles come from the server; others are drawn in
+	// a similar font.
+	var families = {};
+	function canvasFont(item, fontSize) {
+		var fallback = 'FreeSans, Arial, Helvetica, sans-serif';
+		var url = str(item.fonturl, '');
+		var file = str(item.fontfile, url.replace(/^.*\//, ''));
+		if (/^http/.test(url) && window.FontFace) {
+			var key = url + '\n' + file;
+			if (!families[key]) {
+				var family = families[key] = { name: 'cchFont' + Object.keys(families).length, loaded: false };
+				new FontFace(family.name, 'url("' + fontUrl + '?url=' + encodeURIComponent(url) + '&file=' + encodeURIComponent(file) + '")').load().then(function(face) {
+					document.fonts.add(face);
+					family.loaded = true;
+					draw();
+				}, function() {});
+			}
+			if (families[key].loaded) {
+				return fontSize + 'px ' + families[key].name + ', ' + fallback;
+			}
+		}
+		return (/bold/i.test(file) ? 'bold ' : '') + fontSize + 'px ' + fallback;
+	}
+
 	function drawText(item, W) {
 		var x = num(item.posx, 0);
 		var y = num(item.posy, 0);
@@ -248,7 +273,7 @@ function preview(canvas, style) {
 		var width = num(item.width, W - x);
 		var margin = num(item.margin, 10);
 		var align = str(item.align, 'center').replace(/^(top|bottom)-/, '').replace(/^(top|bottom)$/, 'center');
-		ctx.font = 'bold ' + fontSize + 'px FreeSans, Arial, Helvetica, sans-serif';
+		ctx.font = canvasFont(item, fontSize);
 		ctx.fillStyle = color(item.color);
 		ctx.textBaseline = 'middle';
 		var tx = x + margin;

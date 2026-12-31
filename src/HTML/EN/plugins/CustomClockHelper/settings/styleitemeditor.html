@@ -20,6 +20,7 @@
 <script type="text/javascript">
 (function() {
 	var labels = [% pluginCustomClockHelperLabels || '{}' %];
+	var fonts = [% pluginCustomClockHelperFonts || '[]' %];
 	var form = document.settingsForm || document.forms[0];
 	var container = document.getElementById('cchItem');
 	var picker = document.getElementById('cchItemPicker');
@@ -40,12 +41,12 @@
 	];
 	var FIELD_GROUPS = [
 		['position', /^(posx|posy|align|width|height|size)$/],
-		['look', /^(.*color|fontsize|shadow.)$/],
+		['look', /^(.*color|font|fontsize|shadow.)$/],
 		['advanced', /^(visibility.*|order|margin|animate|dynamic|scrolling|decodehtml|fonturl|fontfile|line.*|frame.*|clip.*|interval|refreshinterval|offset|step|noofrows|selected|separator|attr\..*|speed|initialangle|finalangle)$/],
 		['content', /./]
 	];
 	var GROUP_ORDER = ['content', 'position', 'look', 'advanced'];
-	var FIELD_ORDER = ['itemtype', 'text', 'sdtformat', 'format', 'logotype', 'period', 'posx', 'posy', 'align', 'width', 'height', 'color', 'fontsize', 'shadowcolor', 'shadowx', 'shadowy'];
+	var FIELD_ORDER = ['itemtype', 'text', 'sdtformat', 'format', 'logotype', 'period', 'posx', 'posy', 'align', 'width', 'height', 'color', 'font', 'fontsize', 'shadowcolor', 'shadowx', 'shadowy'];
 	var COLORS = [
 		['white', '#ffffff'], ['lightgray', '#cccccc'], ['gray', '#888888'], ['darkgray', '#444444'], ['black', '#000000'],
 		['lightred', '#ff0000'], ['red', '#cc0000'], ['darkred', '#880000'],
@@ -303,10 +304,59 @@
 		update();
 	}
 
+	// One list that fills in both the font file and the font URL. Fonts from
+	// elsewhere can still be entered in those two fields.
+	function fontRow() {
+		var file = field('fontfile'), url = field('fonturl');
+		var known = [
+			{ file: '', url: '', name: label('ui', 'defaultfont') },
+			{ file: 'FreeSans.ttf', url: 'FreeSans.ttf', name: 'FreeSans' },
+			{ file: 'FreeSansBold.ttf', url: 'FreeSansBold.ttf', name: 'FreeSans Bold' }
+		].concat(fonts);
+		var row = create('tr', 'cchItemRow');
+		row.setAttribute('data-property', 'font');
+		row.appendChild(create('td')).appendChild(create('label'));
+		var select = row.appendChild(create('td')).appendChild(create('select'));
+		var own = null;
+		function current() {
+			for (var i = 0; i < known.length; i++) {
+				if (known[i].file === file.value && known[i].url === url.value) {
+					return i;
+				}
+			}
+			return -1;
+		}
+		known.forEach(function(font, i) {
+			var option = create('option', '', font.name);
+			option.value = i;
+			select.appendChild(option);
+		});
+		if (current() < 0) {
+			own = { file: file.value, url: url.value, name: (file.value || url.value) + ' (' + label('ui', 'fontmissing') + ')' };
+			known.push(own);
+			var option = create('option', '', own.name);
+			option.value = known.length - 1;
+			select.appendChild(option);
+		}
+		select.value = current();
+		select.addEventListener('change', function() {
+			var font = known[select.value];
+			if (font && (file.value !== font.file || url.value !== font.url)) {
+				file.value = font.file;
+				url.value = font.url;
+				changed(file);
+			}
+		});
+		return row;
+	}
+
 	function setupFields() {
 		var rows = Array.prototype.slice.call(container.querySelectorAll('tr.cchItemRow'));
 		if (!rows.length || !field('itemtype')) {
 			return;
+		}
+		if (field('fontfile') && field('fonturl')) {
+			rows.push(fontRow());
 		}
 		var type = field('itemtype').value;
 		var tables = {};

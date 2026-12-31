@@ -33,6 +33,7 @@ use LWP::UserAgent;
 use JSON::XS;
 use Data::Dumper;
 
+use Plugins::CustomClockHelper::Fonts;
 use Plugins::CustomClockHelper::StyleSettings;
 use Plugins::CustomClockHelper::ImportStyle;
 use Plugins::CustomClockHelper::Settings;
@@ -334,6 +335,7 @@ sub updateTitleFormats {
 sub webPages {
 	my %pages = (
 		"CustomClockHelper/export\.(?:htm|xml|binfile)" => \&exportJSON,
+		"CustomClockHelper/font\.binfile" => \&exportFont,
 	);
 	for my $page (keys %pages) {
 		if(UNIVERSAL::can("Slim::Web::Pages","addPageFunction")) {
@@ -342,6 +344,21 @@ sub webPages {
 			Slim::Web::HTTP::addPageFunction($page, $pages{$page});
 		}
 	}
+}
+
+# A font of the user's own styles, for the preview on the settings page.
+sub exportFont {
+	my ($client, $params, $prepareResponseForSending, $httpClient, $response) = @_;
+	my $data = Plugins::CustomClockHelper::Fonts::getFontData($params->{'url'}, $params->{'file'});
+	if(!defined($data)) {
+		$response->code(404);
+		$response->header("Content-Type","text/plain; charset=utf-8");
+		my $message = "Requested font was not found.";
+		return \$message;
+	}
+	$response->header("Content-Type","font/ttf");
+	$response->header("Cache-Control","max-age=3600");
+	return \$data;
 }
 
 sub exportJSON {
