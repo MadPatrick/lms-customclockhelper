@@ -91,8 +91,8 @@ SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_BOXES
 	NL	Toon kaders van items
 
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_DESC
-	EN	Approximate preview: fonts and icons can look different on the device. Click an item to edit it. Click or drag in the preview to move the item being edited, then press Save.
-	NL	Benadering: lettertypen en iconen kunnen op het apparaat afwijken. Klik op een item om het te bewerken. Klik of sleep in het voorbeeld om het item dat je bewerkt te verplaatsen en druk daarna op Opslaan.
+	EN	Approximate preview: fonts and icons can look different on the device. Click an item to edit it. Click or drag in the preview to move the item being edited, or use the arrow keys (Shift: 10 pixels). Then press Save.
+	NL	Benadering: lettertypen en iconen kunnen op het apparaat afwijken. Klik op een item om het te bewerken. Klik of sleep in het voorbeeld om het item dat je bewerkt te verplaatsen, of gebruik de pijltjestoetsen (Shift: 10 pixels). Druk daarna op Opslaan.
 
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_UNSAVED
 	EN	Open this item and discard the unsaved changes?
@@ -101,3 +101,7 @@ SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_UNSAVED
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_SHOW_EMPTY
 	EN	Show empty optional fields
 	NL	Toon lege optionele velden
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLE_PROPERTIES
+	EN	General style settings (name, models, background, export)
+	NL	Algemene stijlinstellingen (naam, modellen, achtergrond, export)

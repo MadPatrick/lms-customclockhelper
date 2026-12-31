@@ -6,8 +6,8 @@
 		<label><input type="checkbox" id="cchPreviewBoxes" checked>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_BOXES" | string %]</label>
 		<span id="cchPreviewPos" style="margin-left:1em;font-family:monospace;"></span>
 	</div>
-	<canvas id="cchPreviewCanvas" width="480" height="272" style="border:1px solid #888;max-width:100%;cursor:crosshair;background:#000;"></canvas>
-	<div class="prefDesc" style="font-size:smaller;">[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_DESC" | string %]</div>
+	<canvas id="cchPreviewCanvas" tabindex="0" width="480" height="272" style="border:1px solid #888;max-width:100%;cursor:crosshair;background:#000;"></canvas>
+	<div class="prefDesc" style="font-size:smaller;max-width:480px;">[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_DESC" | string %]</div>
 </div>
 <script type="text/javascript">
 (function() {
@@ -368,6 +368,7 @@
 			var x = num(current.posx, 0), y = num(current.posy, 0);
 			dragOffset = target === currentItemNo ? { x: point.x - x, y: point.y - y } : { x: 0, y: 0 };
 			dragging = true;
+			canvas.focus();
 			setPosition(point.x - dragOffset.x, point.y - dragOffset.y);
 			event.preventDefault();
 		}
@@ -377,6 +378,16 @@
 		posLabel.textContent = 'x=' + point.x + ' y=' + point.y;
 		if (dragging) {
 			setPosition(point.x - dragOffset.x, point.y - dragOffset.y);
+		}
+	});
+	// Arrow keys nudge the item being edited by 1 pixel, with Shift by 10.
+	canvas.addEventListener('keydown', function(event) {
+		var step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+		if (step && currentItemNo > 0) {
+			var current = formItem();
+			var size = event.shiftKey ? 10 : 1;
+			setPosition(num(current.posx, 0) + step[0] * size, num(current.posy, 0) + step[1] * size);
+			event.preventDefault();
 		}
 	});
 	window.addEventListener('mouseup', function() {
