@@ -87,6 +87,12 @@ sub handler {
 	my $titleFormats = $prefs->get("titleformats");
         $params->{'prefs'}->{"pluginCustomClockHelperTitleFormats"} = $titleFormats;
 
+	my ($gallery, $previews) = Plugins::CustomClockHelper::StyleSettings::getGallery();
+	if(@$gallery) {
+		$params->{'pluginCustomClockHelperGallery'} = $gallery;
+		$params->{'pluginCustomClockHelperGalleryPreviews'} = $previews;
+	}
+
 	return $class->SUPER::handler($client, $params);
 }
 

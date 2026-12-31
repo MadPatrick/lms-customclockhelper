@@ -1062,8 +1062,27 @@ sub getLabelsJSON {
 	return encodeForScript(\%labels) || '{}';
 }
 
+# The user's own styles for the Touch, for the previews on the first settings page.
+sub getGallery {
+	my ($styles, undef, $localKeys) = Plugins::CustomClockHelper::Plugin::getStyles();
+
+	my @gallery = ();
+	my @previews = ();
+	for my $key (sort keys %$localKeys) {
+		my $style = $styles->{$key};
+		next if !grep { defined($_) && !ref($_) && $_ eq 'touch' } (ref($style->{'models'}) eq 'ARRAY' ? @{$style->{'models'}} : ());
+		push @gallery, { 'name' => $key, 'page' => page()."?style=".escape($key) };
+		push @previews, getPreview($style);
+	}
+	return (\@gallery, encodeForScript(\@previews));
+}
+
 # Style data for the live preview on the style settings page.
 sub getPreviewJSON {
+	return encodeForScript(getPreview(shift)) || 'null';
+}
+
+sub getPreview {
 	my $style = shift;
 
 	my $preview = {
@@ -1073,7 +1092,7 @@ sub getPreviewJSON {
 	for my $key (qw(background backgroundtype)) {
 		$preview->{$key} = $style->{$key} if defined($style->{$key}) && !ref($style->{$key});
 	}
-	return encodeForScript($preview) || 'null';
+	return $preview;
 }
 
 # JSON that is safe to embed inside a <script> element.

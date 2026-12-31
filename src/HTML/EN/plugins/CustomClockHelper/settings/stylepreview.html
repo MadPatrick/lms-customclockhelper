@@ -1,4 +1,19 @@
-[%# Live preview of a clock style, drawn approximately the way the Custom Clock applet lays it out. %]
+[%# Live preview of a clock style, drawn approximately the way the Custom Clock applet lays it out.
+    With pluginCustomClockHelperGallery it shows several styles, each linking to its settings. %]
+[% IF pluginCustomClockHelperGallery %]
+<div id="cchGallery" style="margin-bottom:1em;">
+	<div style="margin-bottom:4px;"><b>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW" | string %]</b> touch (480x272)</div>
+	<div style="display:flex;flex-wrap:wrap;gap:1em;">
+	[%- FOREACH entry = pluginCustomClockHelperGallery %]
+		<a href="[% webroot %]settings/server/[% entry.page | html %]" style="max-width:100%;text-decoration:none;color:inherit;">
+			<canvas class="cchGalleryCanvas" width="480" height="272" style="display:block;border:1px solid #888;max-width:100%;background:#000;"></canvas>
+			[% entry.name | html %]
+		</a>
+	[%- END %]
+	</div>
+	<div class="prefDesc" style="font-size:smaller;">[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_GALLERY_DESC" | string %]</div>
+</div>
+[% ELSE %]
 <div id="cchPreview" style="margin-bottom:1em;">
 	<div style="margin-bottom:4px;">
 		<b>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW" | string %]</b>
@@ -9,13 +24,14 @@
 	<div id="cchPreviewPos" style="font-family:monospace;height:1.4em;line-height:1.4em;overflow:hidden;"></div>
 	<div class="prefDesc" style="font-size:smaller;max-width:480px;">[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_DESC" | string %]</div>
 </div>
+[% END %]
 <script type="text/javascript">
 (function() {
-	var style = [% pluginCustomClockHelperPreview || 'null' %];
+function preview(canvas, style) {
 	var currentItemNo = parseInt('[% pluginCustomClockHelperStyleItemNo | html %]', 10) || 0;
 	var itemUrl = '[% webroot %]settings/server/plugins/CustomClockHelper/settings/stylesettings.html?style=[% pluginCustomClockHelperStyle | uri %]&pluginCustomClockHelperStyleItemNo=';
 	var jsonUrl = '[% webroot %]jsonrpc.js';
-	if (!style || !document.getElementById('cchPreviewCanvas')) {
+	if (!style || !canvas) {
 		return;
 	}
 
@@ -34,7 +50,6 @@
 		lightgreen: '#00ff00', green: '#00cc00', darkgreen: '#008800'
 	};
 
-	var canvas = document.getElementById('cchPreviewCanvas');
 	var ctx = canvas.getContext('2d');
 	var modelSelect = document.getElementById('cchPreviewModel');
 	var boxesCheckbox = document.getElementById('cchPreviewBoxes');
@@ -48,7 +63,7 @@
 	var backgroundImage = null;
 
 	var models = (style.models && style.models.length) ? style.models : ['touch'];
-	for (var m = 0; m < models.length; m++) {
+	for (var m = 0; modelSelect && m < models.length; m++) {
 		if (SIZES[models[m]]) {
 			var option = document.createElement('option');
 			option.value = models[m];
@@ -56,7 +71,7 @@
 			modelSelect.appendChild(option);
 		}
 	}
-	if (!modelSelect.options.length) {
+	if (modelSelect && !modelSelect.options.length) {
 		var fallback = document.createElement('option');
 		fallback.value = 'touch';
 		fallback.text = 'touch (480x272)';
@@ -67,6 +82,11 @@
 		backgroundImage = new Image();
 		backgroundImage.onload = draw;
 		backgroundImage.src = style.background;
+	}
+
+	// The gallery has no model selection, it shows the Touch.
+	function model() {
+		return modelSelect ? modelSelect.value : 'touch';
 	}
 
 	function num(value, def) {
@@ -271,7 +291,7 @@
 	}
 
 	function draw() {
-		var size = SIZES[modelSelect.value] || SIZES.touch;
+		var size = SIZES[model()] || SIZES.touch;
 		var W = size[0], H = size[1];
 		if (canvas.width !== W || canvas.height !== H) {
 			canvas.width = W;
@@ -291,7 +311,7 @@
 			var ob = num(b.item.order, /^cover/.test(str(b.item.itemtype, '')) ? 2 : 4);
 			return oa !== ob ? oa - ob : a.no - b.no;
 		});
-		var coverSize = { controller: 240, radio: 240, touch: 272, jivelite800x480: 480, jivelite720x1280: 720 }[modelSelect.value] || 272;
+		var coverSize = { controller: 240, radio: 240, touch: 272, jivelite800x480: 480, jivelite720x1280: 720 }[model()] || 272;
 		boxes = [];
 		for (var i = 0; i < list.length; i++) {
 			var item = list[i].item;
@@ -309,7 +329,7 @@
 		for (var j = 0; j < boxes.length; j++) {
 			var b = boxes[j].box;
 			var current = boxes[j].no === currentItemNo;
-			if (current || boxesCheckbox.checked) {
+			if (current || (boxesCheckbox && boxesCheckbox.checked)) {
 				ctx.save();
 				ctx.setLineDash(current ? [] : [2, 3]);
 				ctx.lineWidth = current ? 2 : 1;
@@ -318,6 +338,12 @@
 				ctx.restore();
 			}
 		}
+	}
+
+	setInterval(draw, 1000);
+	draw();
+	if (!modelSelect) {
+		return;
 	}
 
 	function canvasPoint(event) {
@@ -431,7 +457,16 @@
 	}
 	modelSelect.addEventListener('change', draw);
 	boxesCheckbox.addEventListener('change', draw);
-	setInterval(draw, 1000);
-	draw();
+}
+
+[% IF pluginCustomClockHelperGallery %]
+var styles = [% pluginCustomClockHelperGalleryPreviews || '[]' %];
+var canvases = document.querySelectorAll('.cchGalleryCanvas');
+for (var i = 0; i < canvases.length; i++) {
+	preview(canvases[i], styles[i]);
+}
+[% ELSE %]
+preview(document.getElementById('cchPreviewCanvas'), [% pluginCustomClockHelperPreview || 'null' %]);
+[% END %]
 })();
 </script>

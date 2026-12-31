@@ -94,6 +94,10 @@ SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW
 	EN	Preview
 	NL	Voorbeeld
 
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_GALLERY_DESC
+	EN	Your own styles for the Touch. Click a preview to change the style.
+	NL	Je eigen stijlen voor de Touch. Klik op een voorbeeld om de stijl aan te passen.
+
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_BOXES
 	EN	Show item outlines
 	NL	Toon kaders van items
