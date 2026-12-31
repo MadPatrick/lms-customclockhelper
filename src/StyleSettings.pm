@@ -1035,6 +1035,13 @@ sub handler {
 			$params->{'pluginCustomClockHelperFonts'} = encodeForScript(Plugins::CustomClockHelper::Fonts::getFonts($style->{'fonturl'}));
 		}
 	}
+	# Only the hands and the dial of an analog clock use the clock position. The
+	# fields stay in the form, so values that are already there are kept.
+	my @itemTypes = map { $_->{'value'} } grep { $_->{'id'} eq 'itemtype' } @itemproperties;
+	push @itemTypes, map { $_->{'itemtype'} } grep { ref($_) eq 'HASH' } @{$style->{'items'}} if defined($style) && ref($style->{'items'}) eq 'ARRAY';
+	if(!grep { defined($_) && /^(?:clock|hour|minute|second)image$/ } @itemTypes) {
+		$_->{'hidden'} = 1 for grep { $_->{'id'} =~ /^clockpos[xy]$/ } @properties;
+	}
 	$params->{'pluginCustomClockHelperStyleProperties'} = \@properties;
 
 	return $class->SUPER::handler($client, $params);

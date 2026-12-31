@@ -113,7 +113,7 @@
 				</td></tr>
 			[% END %]
 			[%- FOREACH property IN pluginCustomClockHelperStyleProperties %]
-				<tr>
+				<tr[% IF property.hidden %] style="display:none"[% END %]>
 					[%- propertyid = "property_" _ property.id %]
 					<td nowrap><label for="[% propertyid %]">[% property.label || property.id | html %]</label></td><td>
 					[% IF property.type == 'singlelist' %]
