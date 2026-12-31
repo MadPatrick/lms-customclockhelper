@@ -44,6 +44,7 @@
 	var playerId = null;
 	var playerLookup = null;
 	var dragging = false;
+	var changed = false;
 	var backgroundImage = null;
 
 	var models = (style.models && style.models.length) ? style.models : ['touch'];
@@ -215,7 +216,7 @@
 		return str(item.text, str(item.sdtformat, str(item.format, type)));
 	}
 
-	function drawText(item, W, active) {
+	function drawText(item, W) {
 		var x = num(item.posx, 0);
 		var y = num(item.posy, 0);
 		var fontSize = num(item.fontsize, 20);
@@ -242,10 +243,12 @@
 		ctx.clip();
 		ctx.fillText(itemText(item), tx, y + height / 2);
 		ctx.restore();
-		return [x, y, width, height];
+		var textWidth = Math.min(ctx.measureText(itemText(item)).width, Math.max(width - 2 * margin, 0));
+		var left = align === 'center' ? tx - textWidth / 2 : (align === 'right' ? tx - textWidth : tx);
+		return { box: [x, y, width, height], hit: [left, y, textWidth, height] };
 	}
 
-	function drawIcon(item, active, coverSize) {
+	function drawIcon(item, coverSize) {
 		var x = num(item.posx, 0);
 		var y = num(item.posy, 0);
 		var w = num(item.width, num(item.size, coverSize));
@@ -262,7 +265,7 @@
 		ctx.textBaseline = 'middle';
 		ctx.fillText(str(item.logotype, str(item.itemtype, 'icon')), x + w / 2, y + h / 2, w);
 		ctx.restore();
-		return [x, y, w, h];
+		return { box: [x, y, w, h], hit: [x, y, w, h] };
 	}
 
 	function draw() {
@@ -293,12 +296,12 @@
 			var type = str(item.itemtype, 'timetext');
 			var box = null;
 			if (/text$/.test(type)) {
-				box = drawText(item, W, list[i].no === currentItemNo);
+				box = drawText(item, W);
 			} else if (/icon$/.test(type) || /^cover/.test(type)) {
-				box = drawIcon(item, list[i].no === currentItemNo, /^cover/.test(type) ? coverSize : 64);
+				box = drawIcon(item, /^cover/.test(type) ? coverSize : 64);
 			}
 			if (box) {
-				boxes.push({ no: list[i].no, box: box });
+				boxes.push({ no: list[i].no, box: box.box, hit: box.hit });
 			}
 		}
 		for (var j = 0; j < boxes.length; j++) {
@@ -323,14 +326,20 @@
 		};
 	}
 
+	// The item being edited wins, so it can be dragged when items overlap
+	// (such as a text and its shadow).
 	function hit(point) {
+		var found = 0;
 		for (var i = boxes.length - 1; i >= 0; i--) {
-			var b = boxes[i].box;
+			var b = boxes[i].hit;
 			if (point.x >= b[0] && point.x < b[0] + b[2] && point.y >= b[1] && point.y < b[1] + b[3]) {
-				return boxes[i].no;
+				if (boxes[i].no === currentItemNo) {
+					return currentItemNo;
+				}
+				found = found || boxes[i].no;
 			}
 		}
-		return 0;
+		return found;
 	}
 
 	function setPosition(x, y) {
@@ -338,6 +347,7 @@
 		if (form && form.itemproperty_posx && form.itemproperty_posy) {
 			form.itemproperty_posx.value = Math.max(0, x);
 			form.itemproperty_posy.value = Math.max(0, y);
+			changed = true;
 			draw();
 		}
 	}
@@ -348,7 +358,9 @@
 		var target = hit(point);
 		if (target && target !== currentItemNo) {
 			// Clicking another item opens it for editing.
-			location.href = itemUrl + target;
+			if (!changed || confirm('[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_UNSAVED" | string | replace("'", "\\'") %]')) {
+				location.href = itemUrl + target;
+			}
 			return;
 		}
 		if (currentItemNo > 0) {
@@ -376,8 +388,14 @@
 
 	var form = document.settingsForm || document.forms[0];
 	if (form) {
-		form.addEventListener('input', draw);
-		form.addEventListener('change', draw);
+		var formChanged = function(event) {
+			if (event.target.name && /^(combobox_)?itemproperty_/.test(event.target.name)) {
+				changed = true;
+			}
+			draw();
+		};
+		form.addEventListener('input', formChanged);
+		form.addEventListener('change', formChanged);
 	}
 	modelSelect.addEventListener('change', draw);
 	boxesCheckbox.addEventListener('change', draw);

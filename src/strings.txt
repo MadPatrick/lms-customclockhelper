@@ -93,3 +93,11 @@ SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_BOXES
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_DESC
 	EN	Approximate preview: fonts and icons can look different on the device. Click an item to edit it. Click or drag in the preview to move the item being edited, then press Save.
 	NL	Benadering: lettertypen en iconen kunnen op het apparaat afwijken. Klik op een item om het te bewerken. Klik of sleep in het voorbeeld om het item dat je bewerkt te verplaatsen en druk daarna op Opslaan.
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_UNSAVED
+	EN	Open this item and discard the unsaved changes?
+	NL	Dit item openen en de niet-opgeslagen wijzigingen weggooien?
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_SHOW_EMPTY
+	EN	Show empty optional fields
+	NL	Toon lege optionele velden

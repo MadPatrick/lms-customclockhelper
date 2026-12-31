@@ -84,8 +84,11 @@
 				[% IF pluginCustomClockHelperStyleItemNo %]
 				<input type="hidden" name="pluginCustomClockHelperStyleItemNo" value="[% pluginCustomClockHelperStyleItemNo | html %]">
 				[% END %]
+				[% IF pluginCustomClockHelperStyleItemProperties.size %]
+				<tr><td colspan="2"><input type="checkbox" id="cchShowEmpty"><label for="cchShowEmpty">[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_SHOW_EMPTY" | string %]</label></td></tr>
+				[% END %]
 				[%- FOREACH property IN pluginCustomClockHelperStyleItemProperties %]
-					<tr>
+					<tr class="cchItemRow" data-property="[% property.id | html %]">
 						[%- propertyid = "itemproperty_" _ property.id %]
 						<td nowrap><label for="[% propertyid %]">[% property.id | html %]</label></td><td>
 						[% IF property.type == 'singlelist' %]
@@ -141,10 +144,49 @@
 						[% END %]
 						</td>
 					</tr>
-					<tr><td>&nbsp;</td></tr>
+					<tr class="cchItemSpacer"><td>&nbsp;</td></tr>
 				[%- END %]
 			[%- END %]
 		</table>
+		<script type="text/javascript">
+		// Optional item properties without a value are hidden until asked for.
+		// They stay in the form, so saving works the same either way.
+		(function() {
+			var toggle = document.getElementById('cchShowEmpty');
+			if (!toggle) {
+				return;
+			}
+			var basic = /^(itemtype|text|sdtformat|format|logotype|period|color|posx|posy|width|align|fontsize)$/;
+			var hidden = [];
+			var rows = document.querySelectorAll('tr.cchItemRow');
+			for (var i = 0; i < rows.length; i++) {
+				var name = rows[i].getAttribute('data-property');
+				var field = document.getElementsByName('itemproperty_' + name)[0];
+				if (field && field.value === '' && !basic.test(name)) {
+					hidden.push(rows[i]);
+					var next = rows[i].nextElementSibling;
+					if (next && next.className === 'cchItemSpacer') {
+						hidden.push(next);
+					}
+				}
+			}
+			function update() {
+				for (var i = 0; i < hidden.length; i++) {
+					hidden[i].style.display = toggle.checked ? '' : 'none';
+				}
+			}
+			try {
+				toggle.checked = localStorage.getItem('cchShowEmpty') === '1';
+			} catch (e) {}
+			toggle.addEventListener('change', function() {
+				try {
+					localStorage.setItem('cchShowEmpty', toggle.checked ? '1' : '0');
+				} catch (e) {}
+				update();
+			});
+			update();
+		})();
+		</script>
 	[% END %]
 [% PROCESS settings/footer.html %]
 
