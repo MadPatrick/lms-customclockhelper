@@ -31,6 +31,7 @@ use Slim::Utils::Strings qw(string);
 
 use LWP::UserAgent;
 use JSON::XS;
+use Storable qw(dclone);
 use Data::Dumper;
 
 use Plugins::CustomClockHelper::StyleSettings;
@@ -61,6 +62,7 @@ my $customItemRefreshTimeout = 60;
 # The online style catalog (~280 KB) is fetched synchronously, and getStyles()
 # runs several times per style edit and on every 'customclock styles' query.
 # Keep the last result for a while so LMS doesn't block on the network each time.
+# Always hand out copies: saveHandler() edits the items of a style in place.
 my $onlineStylesCache = undef;   # { time => epoch, ok => 0|1, styles => {key => style} }
 my $onlineStylesCacheTTL = 3600; # successful fetch
 my $onlineStylesRetryTTL = 300;  # failed fetch, before trying again
@@ -456,7 +458,7 @@ sub getStyles {
 		my $now = time();
 		if(defined($onlineStylesCache) && $now - $onlineStylesCache->{'time'} < ($onlineStylesCache->{'ok'} ? $onlineStylesCacheTTL : $onlineStylesRetryTTL)) {
 			$log->debug("Using cached online styles");
-			$styles = { %{$onlineStylesCache->{'styles'}} };
+			$styles = dclone($onlineStylesCache->{'styles'});
 			$onlineOk = $onlineStylesCache->{'ok'};
 		}else {
 			$onlineOk = 0;
@@ -498,11 +500,11 @@ sub getStyles {
 				$log->error("Unable to get online styles");
 			}
 			if($onlineOk || !defined($onlineStylesCache)) {
-				$onlineStylesCache = { 'time' => $now, 'ok' => $onlineOk, 'styles' => { %$styles } };
+				$onlineStylesCache = { 'time' => $now, 'ok' => $onlineOk, 'styles' => dclone($styles) };
 			}else {
 				# Keep serving the last good catalog, but retry sooner.
 				$log->warn("Using last known online styles");
-				$styles = { %{$onlineStylesCache->{'styles'}} };
+				$styles = dclone($onlineStylesCache->{'styles'});
 				$onlineStylesCache->{'time'} = $now - $onlineStylesCacheTTL + $onlineStylesRetryTTL;
 				$onlineOk = $onlineStylesCache->{'ok'};
 			}
