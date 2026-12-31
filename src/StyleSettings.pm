@@ -1262,7 +1262,7 @@ sub getAppletItemTypeParameters {
 	my $itemType = shift;
 
 	if($itemType eq 'sdttext') {	
-		return qw(itemtype visibilitygroup visibilityorder visibilitytime sdtformat period color posx posy width align fonturl fontfile fontsize margin animate order);
+		return qw(itemtype visibilitygroup visibilityorder visibilitytime sdtformat period color posx posy width height align fonturl fontfile fontsize margin animate order);
 	}elsif($itemType eq 'appleticon') {	
 		return qw(itemtype icontype visibilitygroup visibilityorder visibilitytime framewidth framerate posx posy width height order image interval);
 	}elsif($itemType eq 'applettext') {	
@@ -1294,7 +1294,7 @@ sub getAppletItemTypeParameters {
 	}elsif($itemType eq 'sdtstockicon') {	
 		return qw(itemtype visibilitygroup visibilityorder visibilitytime posx posy width height order logotype interval stock);
 	}elsif($itemType =~ /text$/) {	
-		return qw(itemtype visibilitygroup visibilityorder visibilitytime text color posx posy width align fonturl fontfile fontsize margin animate order lineheight linelength line1fontsize line1height line2fontsize line2height line3fontsize line3height);
+		return qw(itemtype visibilitygroup visibilityorder visibilitytime text color posx posy width height align fonturl fontfile fontsize margin animate order lineheight linelength line1fontsize line1height line2fontsize line2height line3fontsize line3height);
 	}elsif($itemType =~ /^cover/) {
 		return qw(itemtype visibilitygroup visibilityorder visibilitytime posx posy size align order);
 	}elsif($itemType =~ /^elapsedimage$/) {
@@ -1306,7 +1306,7 @@ sub getAppletItemTypeParameters {
 	}elsif($itemType =~ /image$/) {
 		return qw(itemtype visibilitygroup visibilityorder visibilitytime posx posy dynamic url);
 	}elsif($itemType eq 'timeicon') {
-		return qw(itemtype visibilitygroup visibilityorder visibilitytime posx posy width order url url.background text);
+		return qw(itemtype visibilitygroup visibilityorder visibilitytime posx posy width height order url url.background text);
 	}elsif($itemType eq 'alarmicon') {
 		return qw(itemtype visibilitygroup visibilityorder visibilitytime posx posy order framewidth framerate url url.set url.active url.snooze);
 	}elsif($itemType =~ /^rating.*icon$/) {
