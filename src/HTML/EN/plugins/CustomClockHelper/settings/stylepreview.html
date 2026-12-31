@@ -259,6 +259,16 @@ function preview(canvas, style) {
 		} else {
 			ctx.textAlign = 'left';
 		}
+		if (str(item.shadowcolor, '')) {
+			var dx = num(item.shadowx, 2), dy = num(item.shadowy, 2);
+			ctx.save();
+			ctx.beginPath();
+			ctx.rect(x + margin + dx, y + dy, Math.max(width - 2 * margin, 0), height);
+			ctx.clip();
+			ctx.fillStyle = color(item.shadowcolor);
+			ctx.fillText(itemText(item), tx + dx, y + dy + height / 2);
+			ctx.restore();
+		}
 		ctx.save();
 		ctx.beginPath();
 		ctx.rect(x + margin, y, Math.max(width - 2 * margin, 0), height);

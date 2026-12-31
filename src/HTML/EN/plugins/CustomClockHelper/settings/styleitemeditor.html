@@ -39,12 +39,12 @@
 	];
 	var FIELD_GROUPS = [
 		['position', /^(posx|posy|align|width|height|size)$/],
-		['look', /^(.*color|fontsize)$/],
+		['look', /^(.*color|fontsize|shadow.)$/],
 		['advanced', /^(visibility.*|order|margin|animate|dynamic|scrolling|decodehtml|fonturl|fontfile|line.*|frame.*|clip.*|interval|refreshinterval|offset|step|noofrows|selected|separator|attr\..*|speed|initialangle|finalangle)$/],
 		['content', /./]
 	];
 	var GROUP_ORDER = ['content', 'position', 'look', 'advanced'];
-	var FIELD_ORDER = ['itemtype', 'text', 'sdtformat', 'format', 'logotype', 'period', 'posx', 'posy', 'align', 'width', 'height', 'color', 'fontsize'];
+	var FIELD_ORDER = ['itemtype', 'text', 'sdtformat', 'format', 'logotype', 'period', 'posx', 'posy', 'align', 'width', 'height', 'color', 'fontsize', 'shadowcolor', 'shadowx', 'shadowy'];
 	var COLORS = [
 		['white', '#ffffff'], ['lightgray', '#cccccc'], ['gray', '#888888'], ['darkgray', '#444444'], ['black', '#000000'],
 		['lightred', '#ff0000'], ['red', '#cc0000'], ['darkred', '#880000'],
@@ -159,6 +159,15 @@
 			grid.appendChild(el);
 			return el;
 		});
+		var none = null;
+		if (name === 'shadowcolor') {
+			none = button('cchSwatch', label('ui', 'none'), function() {
+				input.value = '';
+				changed(input);
+			});
+			none.textContent = '\u2715';
+			grid.appendChild(none);
+		}
 		custom.addEventListener('input', function() {
 			input.value = '0x' + custom.value.substring(1) + 'ff';
 			changed(input);
@@ -168,6 +177,12 @@
 			buttons.forEach(function(el, i) {
 				el.setAttribute('aria-pressed', COLORS[i][0] === input.value.toLowerCase());
 			});
+			if (none) {
+				none.setAttribute('aria-pressed', input.value === '');
+				['shadowx', 'shadowy'].forEach(function(id) {
+					container.querySelector('tr[data-property=' + id + ']').classList.toggle('cchHidden', input.value === '');
+				});
+			}
 		}
 		input.addEventListener('change', update);
 		hideOriginal(cell);
@@ -345,12 +360,14 @@
 			} else if (el.tagName === 'SELECT' && el.options.length === 2 && el.querySelector('option[value=true]') && el.querySelector('option[value=false]')) {
 				checkbox(name, cell);
 			} else if (el.tagName === 'INPUT') {
-				if (/^(posx|posy|width|height|size|order|margin|fontsize)$/.test(name) && /^-?\d*$/.test(el.value)) {
+				if (/^(posx|posy|width|height|size|order|margin|fontsize|shadowx|shadowy)$/.test(name) && /^-?\d*$/.test(el.value)) {
 					el.type = 'number';
 					el.style.width = '6em';
 				}
 				if (/^(width|height)$/.test(name)) {
 					el.placeholder = label('ui', 'auto');
+				} else if (/^shadow[xy]$/.test(name)) {
+					el.placeholder = '2';
 				} else if (name === 'order') {
 					// The layer the applet uses when none is entered.
 					el.placeholder = /^cover/.test(type) ? '2' : '4';

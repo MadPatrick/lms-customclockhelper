@@ -518,7 +518,60 @@ sub getStyles {
 # renamed LOCAL style even when the online catalog snapshot is incomplete.
 sub _withStyleId {
 	my ($key, $style, $isLocal) = @_;
-	return { %$style, styleid => $key, source => ($isLocal ? 'local' : 'online') };
+	return { %$style, items => _expandShadows($style->{'items'}), styleid => $key, source => ($isLocal ? 'local' : 'online') };
+}
+
+# The applet can't draw shadows, so a text with a shadow colour is sent as two
+# items: the same text in the shadow colour, slightly moved, followed by the
+# text itself.
+sub _expandShadows {
+	my $items = shift;
+
+	my $hasShadow = sub {
+		my $item = shift;
+		return $item->{'itemtype'} =~ /text$/ && defined($item->{'shadowcolor'}) && !ref($item->{'shadowcolor'}) && $item->{'shadowcolor'} ne '';
+	};
+	return $items if ref($items) ne 'ARRAY' || !grep { $hasShadow->($_) } @$items;
+
+	my $number = sub {
+		my ($value, $default) = @_;
+		return defined($value) && !ref($value) && $value =~ /^\s*(-?\d+(?:\.\d+)?)\s*$/ ? $1 : $default;
+	};
+	my @result = ();
+	my %groupSize = ();
+	for my $original (@$items) {
+		my $item = { %$original };
+		# Items in a visibility group take turns unless they have the same
+		# order. The applet derives a missing order from the position in the
+		# group, so set it before adding items to keep text and shadow together.
+		if(defined($item->{'visibilitygroup'}) && $item->{'visibilitygroup'} ne '') {
+			my $position = ++$groupSize{$item->{'visibilitygroup'}};
+			$item->{'visibilityorder'} = $number->($item->{'visibilityorder'}, 100 + $position);
+		}
+		if($hasShadow->($item)) {
+			my $x = $number->($item->{'shadowx'}, 2);
+			my $y = $number->($item->{'shadowy'}, 2);
+			my $shadow = { %$item, 'color' => $item->{'shadowcolor'} };
+			my $align = $item->{'align'} || 'center';
+			my $fillsWidth = !defined($number->($item->{'width'}));
+			# Without a width the item runs to the edge of the screen, so moving
+			# its left side moves centered text half as far and right aligned
+			# text not at all.
+			if($fillsWidth && $align =~ /right$/) {
+				$shadow->{'margin'} = $number->($item->{'margin'}, 10) - $x;
+			}elsif($fillsWidth && $align !~ /left$/) {
+				$shadow->{'posx'} = $number->($item->{'posx'}, 0) + 2 * $x;
+			}else {
+				$shadow->{'posx'} = $number->($item->{'posx'}, 0) + $x;
+			}
+			$shadow->{'posy'} = $number->($item->{'posy'}, 0) + $y;
+			delete @$shadow{qw(shadowcolor shadowx shadowy)};
+			push @result, $shadow;
+		}
+		delete @$item{qw(shadowcolor shadowx shadowy)};
+		push @result, $item;
+	}
+	return \@result;
 }
 
 sub getStyle {

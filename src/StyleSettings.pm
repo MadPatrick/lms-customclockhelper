@@ -1036,7 +1036,7 @@ sub handler {
 sub getLabelsJSON {
 	my ($style, $itemproperties) = @_;
 
-	my @ids = map { "ui_$_" } qw(on custom customcolor auto newitem chooseitem);
+	my @ids = map { "ui_$_" } qw(on custom customcolor auto newitem chooseitem none);
 	push @ids, map { "group_$_" } qw(content position look advanced);
 	push @ids, map { "typegroup_$_" } qw(time text weather music analog status meter sport other);
 	push @ids, map { "align_$_" } qw(left center right top bottom top-left top-right bottom-left bottom-right);
@@ -1234,6 +1234,17 @@ sub isItemTypeParameter {
 }
 
 sub getItemTypeParameters {
+	my $itemType = shift;
+
+	my @parameters = getAppletItemTypeParameters($itemType);
+	if($itemType =~ /text$/ && grep { $_ eq 'color' } @parameters) {
+		# Handled by the plugin, see _expandShadows in Plugin.pm
+		push @parameters, qw(shadowcolor shadowx shadowy);
+	}
+	return @parameters;
+}
+
+sub getAppletItemTypeParameters {
 	my $itemType = shift;
 
 	if($itemType eq 'sdttext') {	
