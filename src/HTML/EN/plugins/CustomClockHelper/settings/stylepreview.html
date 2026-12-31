@@ -1,0 +1,387 @@
+[%# Live preview of a clock style, drawn approximately the way the Custom Clock applet lays it out. %]
+<div id="cchPreview" style="margin-bottom:1em;">
+	<div style="margin-bottom:4px;">
+		<b>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW" | string %]</b>
+		<select id="cchPreviewModel"></select>
+		<label><input type="checkbox" id="cchPreviewBoxes" checked>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_BOXES" | string %]</label>
+		<span id="cchPreviewPos" style="margin-left:1em;font-family:monospace;"></span>
+	</div>
+	<canvas id="cchPreviewCanvas" width="480" height="272" style="border:1px solid #888;max-width:100%;cursor:crosshair;background:#000;"></canvas>
+	<div class="prefDesc" style="font-size:smaller;">[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_DESC" | string %]</div>
+</div>
+<script type="text/javascript">
+(function() {
+	var style = [% pluginCustomClockHelperPreview || 'null' %];
+	var currentItemNo = parseInt('[% pluginCustomClockHelperStyleItemNo | html %]', 10) || 0;
+	var itemUrl = '[% webroot %]settings/server/plugins/CustomClockHelper/settings/stylesettings.html?style=[% pluginCustomClockHelperStyle | uri %]&pluginCustomClockHelperStyleItemNo=';
+	var jsonUrl = '[% webroot %]jsonrpc.js';
+	if (!style || !document.getElementById('cchPreviewCanvas')) {
+		return;
+	}
+
+	var SIZES = {
+		touch: [480, 272],
+		radio: [320, 240],
+		controller: [240, 320],
+		jivelite800x480: [800, 480],
+		jivelite720x1280: [720, 1280]
+	};
+	var COLORS = {
+		white: '#ffffff', lightgray: '#cccccc', gray: '#888888', darkgray: '#444444', black: '#000000',
+		lightred: '#ff0000', red: '#cc0000', darkred: '#880000',
+		lightyellow: '#ffff00', yellow: '#cccc00', darkyellow: '#888800',
+		lightblue: '#0000ff', blue: '#0000cc', darkblue: '#000088',
+		lightgreen: '#00ff00', green: '#00cc00', darkgreen: '#008800'
+	};
+
+	var canvas = document.getElementById('cchPreviewCanvas');
+	var ctx = canvas.getContext('2d');
+	var modelSelect = document.getElementById('cchPreviewModel');
+	var boxesCheckbox = document.getElementById('cchPreviewBoxes');
+	var posLabel = document.getElementById('cchPreviewPos');
+	var boxes = [];
+	var sdtCache = {};
+	var playerId = null;
+	var playerLookup = null;
+	var dragging = false;
+	var backgroundImage = null;
+
+	var models = (style.models && style.models.length) ? style.models : ['touch'];
+	for (var m = 0; m < models.length; m++) {
+		if (SIZES[models[m]]) {
+			var option = document.createElement('option');
+			option.value = models[m];
+			option.text = models[m] + ' (' + SIZES[models[m]][0] + 'x' + SIZES[models[m]][1] + ')';
+			modelSelect.appendChild(option);
+		}
+	}
+	if (!modelSelect.options.length) {
+		var fallback = document.createElement('option');
+		fallback.value = 'touch';
+		fallback.text = 'touch (480x272)';
+		modelSelect.appendChild(fallback);
+	}
+
+	if (style.background) {
+		backgroundImage = new Image();
+		backgroundImage.onload = draw;
+		backgroundImage.src = style.background;
+	}
+
+	function num(value, def) {
+		var n = parseFloat(value);
+		return isNaN(n) ? def : n;
+	}
+
+	function str(value, def) {
+		return (value === undefined || value === null || value === '') ? def : String(value);
+	}
+
+	function color(value) {
+		value = str(value, '');
+		if (COLORS[value.toLowerCase()]) {
+			return COLORS[value.toLowerCase()];
+		}
+		var hex = value.match(/^(?:0x)?([0-9a-f]{6})([0-9a-f]{2})?$/i);
+		if (hex) {
+			var alpha = hex[2] ? parseInt(hex[2], 16) / 255 : 1;
+			var rgb = parseInt(hex[1], 16);
+			return 'rgba(' + (rgb >> 16) + ',' + ((rgb >> 8) & 255) + ',' + (rgb & 255) + ',' + alpha + ')';
+		}
+		return '#cccccc';
+	}
+
+	// The current item's values come from the form, so edits show before saving.
+	function formItem() {
+		var item = {};
+		var form = document.settingsForm || document.forms[0];
+		if (!form) {
+			return item;
+		}
+		for (var i = 0; i < form.elements.length; i++) {
+			var el = form.elements[i];
+			var match = el.name && el.name.match(/^itemproperty_(.+)$/);
+			if (match) {
+				item[match[1]] = el.value;
+			}
+		}
+		return item;
+	}
+
+	function items() {
+		var list = [];
+		var styleItems = style.items || [];
+		for (var i = 0; i < styleItems.length; i++) {
+			list.push({ no: i + 1, item: styleItems[i] });
+		}
+		if (currentItemNo > 0) {
+			var edited = formItem();
+			if (currentItemNo <= list.length) {
+				list[currentItemNo - 1].item = edited;
+			} else {
+				list.push({ no: currentItemNo, item: edited });
+			}
+		}
+		return list;
+	}
+
+	function pad(n) {
+		return (n < 10 ? '0' : '') + n;
+	}
+
+	function formatTime(format) {
+		var d = new Date();
+		var lang = navigator.language || 'en';
+		var hours12 = d.getHours() % 12 || 12;
+		var codes = {
+			'H1': String(d.getHours()), 'I1': String(hours12), 'm1': String(d.getMonth() + 1), 'd1': String(d.getDate()),
+			'H': pad(d.getHours()), 'I': pad(hours12), 'M': pad(d.getMinutes()), 'S': pad(d.getSeconds()),
+			'p': d.getHours() < 12 ? 'AM' : 'PM',
+			'd': pad(d.getDate()), 'e': String(d.getDate()), 'm': pad(d.getMonth() + 1),
+			'y': pad(d.getFullYear() % 100), 'Y': String(d.getFullYear()),
+			'A': d.toLocaleDateString(lang, { weekday: 'long' }), 'a': d.toLocaleDateString(lang, { weekday: 'short' }),
+			'B': d.toLocaleDateString(lang, { month: 'long' }), 'b': d.toLocaleDateString(lang, { month: 'short' }),
+			'%': '%'
+		};
+		return str(format, '').replace(/%(H1|I1|m1|d1|[HIMSpdemyYAaBb%])/g, function(all, code) {
+			return codes[code];
+		});
+	}
+
+	function findPlayer(callback) {
+		if (playerId !== null) {
+			callback(playerId);
+			return;
+		}
+		if (playerLookup) {
+			playerLookup.push(callback);
+			return;
+		}
+		playerLookup = [callback];
+		rpc('', ['players', 0, 1], function(result) {
+			var players = result && result.players_loop;
+			playerId = (players && players.length) ? players[0].playerid : '';
+			var waiting = playerLookup;
+			playerLookup = null;
+			for (var i = 0; i < waiting.length; i++) {
+				waiting[i](playerId);
+			}
+		});
+	}
+
+	function rpc(player, command, callback) {
+		var xhr = new XMLHttpRequest();
+		xhr.open('POST', jsonUrl, true);
+		xhr.setRequestHeader('Content-Type', 'application/json');
+		xhr.onreadystatechange = function() {
+			if (xhr.readyState === 4) {
+				var result = null;
+				try {
+					result = JSON.parse(xhr.responseText).result;
+				} catch (e) {
+					result = null;
+				}
+				callback(result);
+			}
+		};
+		xhr.send(JSON.stringify({ id: 1, method: 'slim.request', params: [player, command] }));
+	}
+
+	// SuperDateTime texts are fetched from the server, the way the applet does it.
+	function sdtText(format, period) {
+		var key = period + '\n' + format;
+		if (sdtCache[key] === undefined) {
+			sdtCache[key] = format;
+			findPlayer(function(player) {
+				rpc(player, ['sdtMacroString', 'format:' + format, 'period:' + period], function(result) {
+					if (result && result.macroString !== undefined) {
+						sdtCache[key] = String(result.macroString);
+						draw();
+					}
+				});
+			});
+		}
+		return sdtCache[key];
+	}
+
+	function itemText(item) {
+		var type = str(item.itemtype, 'timetext');
+		if (/timetext$/.test(type)) {
+			return formatTime(item.text);
+		}
+		if (/^sdt/.test(type) && item.sdtformat !== undefined && /text$/.test(type)) {
+			return sdtText(str(item.sdtformat, ''), str(item.period, '-1'));
+		}
+		return str(item.text, str(item.sdtformat, str(item.format, type)));
+	}
+
+	function drawText(item, W, active) {
+		var x = num(item.posx, 0);
+		var y = num(item.posy, 0);
+		var fontSize = num(item.fontsize, 20);
+		var height = num(item.height, fontSize + (str(item.animate, 'true') === 'true' ? Math.ceil(fontSize / 5) : 0));
+		var width = num(item.width, W - x);
+		var margin = num(item.margin, 10);
+		var align = str(item.align, 'center');
+		ctx.font = 'bold ' + fontSize + 'px FreeSans, Arial, Helvetica, sans-serif';
+		ctx.fillStyle = color(item.color);
+		ctx.textBaseline = 'middle';
+		var tx = x + margin;
+		if (align === 'center') {
+			ctx.textAlign = 'center';
+			tx = x + width / 2;
+		} else if (align === 'right') {
+			ctx.textAlign = 'right';
+			tx = x + width - margin;
+		} else {
+			ctx.textAlign = 'left';
+		}
+		ctx.save();
+		ctx.beginPath();
+		ctx.rect(x + margin, y, Math.max(width - 2 * margin, 0), height);
+		ctx.clip();
+		ctx.fillText(itemText(item), tx, y + height / 2);
+		ctx.restore();
+		return [x, y, width, height];
+	}
+
+	function drawIcon(item, active, coverSize) {
+		var x = num(item.posx, 0);
+		var y = num(item.posy, 0);
+		var w = num(item.width, num(item.size, coverSize));
+		var h = num(item.height, num(item.size, coverSize));
+		ctx.save();
+		ctx.fillStyle = 'rgba(128,128,128,0.25)';
+		ctx.fillRect(x, y, w, h);
+		ctx.strokeStyle = '#aaaaaa';
+		ctx.setLineDash([3, 3]);
+		ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+		ctx.fillStyle = '#dddddd';
+		ctx.font = '10px sans-serif';
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'middle';
+		ctx.fillText(str(item.logotype, str(item.itemtype, 'icon')), x + w / 2, y + h / 2, w);
+		ctx.restore();
+		return [x, y, w, h];
+	}
+
+	function draw() {
+		var size = SIZES[modelSelect.value] || SIZES.touch;
+		var W = size[0], H = size[1];
+		if (canvas.width !== W || canvas.height !== H) {
+			canvas.width = W;
+			canvas.height = H;
+		}
+		ctx.setLineDash([]);
+		var backgroundType = str(style.backgroundtype, 'black');
+		ctx.fillStyle = COLORS[backgroundType] ? COLORS[backgroundType] : '#000000';
+		ctx.fillRect(0, 0, W, H);
+		if (backgroundImage && backgroundImage.complete && backgroundImage.naturalWidth) {
+			ctx.drawImage(backgroundImage, 0, 0, W, H);
+		}
+
+		var list = items();
+		list.sort(function(a, b) {
+			var oa = num(a.item.order, /^cover/.test(str(a.item.itemtype, '')) ? 2 : 4);
+			var ob = num(b.item.order, /^cover/.test(str(b.item.itemtype, '')) ? 2 : 4);
+			return oa !== ob ? oa - ob : a.no - b.no;
+		});
+		var coverSize = { controller: 240, radio: 240, touch: 272, jivelite800x480: 480, jivelite720x1280: 720 }[modelSelect.value] || 272;
+		boxes = [];
+		for (var i = 0; i < list.length; i++) {
+			var item = list[i].item;
+			var type = str(item.itemtype, 'timetext');
+			var box = null;
+			if (/text$/.test(type)) {
+				box = drawText(item, W, list[i].no === currentItemNo);
+			} else if (/icon$/.test(type) || /^cover/.test(type)) {
+				box = drawIcon(item, list[i].no === currentItemNo, /^cover/.test(type) ? coverSize : 64);
+			}
+			if (box) {
+				boxes.push({ no: list[i].no, box: box });
+			}
+		}
+		for (var j = 0; j < boxes.length; j++) {
+			var b = boxes[j].box;
+			var current = boxes[j].no === currentItemNo;
+			if (current || boxesCheckbox.checked) {
+				ctx.save();
+				ctx.setLineDash(current ? [] : [2, 3]);
+				ctx.lineWidth = current ? 2 : 1;
+				ctx.strokeStyle = current ? '#ff00ff' : 'rgba(0,200,255,0.6)';
+				ctx.strokeRect(b[0] + 0.5, b[1] + 0.5, b[2] - 1, b[3] - 1);
+				ctx.restore();
+			}
+		}
+	}
+
+	function canvasPoint(event) {
+		var rect = canvas.getBoundingClientRect();
+		return {
+			x: Math.round((event.clientX - rect.left) * canvas.width / rect.width),
+			y: Math.round((event.clientY - rect.top) * canvas.height / rect.height)
+		};
+	}
+
+	function hit(point) {
+		for (var i = boxes.length - 1; i >= 0; i--) {
+			var b = boxes[i].box;
+			if (point.x >= b[0] && point.x < b[0] + b[2] && point.y >= b[1] && point.y < b[1] + b[3]) {
+				return boxes[i].no;
+			}
+		}
+		return 0;
+	}
+
+	function setPosition(x, y) {
+		var form = document.settingsForm || document.forms[0];
+		if (form && form.itemproperty_posx && form.itemproperty_posy) {
+			form.itemproperty_posx.value = Math.max(0, x);
+			form.itemproperty_posy.value = Math.max(0, y);
+			draw();
+		}
+	}
+
+	var dragOffset = null;
+	canvas.addEventListener('mousedown', function(event) {
+		var point = canvasPoint(event);
+		var target = hit(point);
+		if (target && target !== currentItemNo) {
+			// Clicking another item opens it for editing.
+			location.href = itemUrl + target;
+			return;
+		}
+		if (currentItemNo > 0) {
+			var current = formItem();
+			var x = num(current.posx, 0), y = num(current.posy, 0);
+			dragOffset = target === currentItemNo ? { x: point.x - x, y: point.y - y } : { x: 0, y: 0 };
+			dragging = true;
+			setPosition(point.x - dragOffset.x, point.y - dragOffset.y);
+			event.preventDefault();
+		}
+	});
+	canvas.addEventListener('mousemove', function(event) {
+		var point = canvasPoint(event);
+		posLabel.textContent = 'x=' + point.x + ' y=' + point.y;
+		if (dragging) {
+			setPosition(point.x - dragOffset.x, point.y - dragOffset.y);
+		}
+	});
+	window.addEventListener('mouseup', function() {
+		dragging = false;
+	});
+	canvas.addEventListener('mouseleave', function() {
+		posLabel.textContent = '';
+	});
+
+	var form = document.settingsForm || document.forms[0];
+	if (form) {
+		form.addEventListener('input', draw);
+		form.addEventListener('change', draw);
+	}
+	modelSelect.addEventListener('change', draw);
+	boxesCheckbox.addEventListener('change', draw);
+	setInterval(draw, 1000);
+	draw();
+})();
+</script>

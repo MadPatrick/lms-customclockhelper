@@ -27,6 +27,7 @@ use Slim::Utils::Misc;
 use Slim::Utils::Strings;
 
 use Data::Dumper;
+use JSON::XS;
 
 my $prefs = preferences('plugin.customclockhelper');
 my $log   = logger('plugin.customclockhelper');
@@ -1016,10 +1017,34 @@ sub handler {
 
 	if(defined($style)) {
 		$params->{'pluginCustomClockHelperStyle'} = Plugins::CustomClockHelper::Plugin::getStyleKey($style);
+		$params->{'pluginCustomClockHelperPreview'} = getPreviewJSON($style);
 	}
 	$params->{'pluginCustomClockHelperStyleProperties'} = \@properties;
 
 	return $class->SUPER::handler($client, $params);
+}
+
+# Style data for the live preview on the style settings page, as a JSON
+# literal that is safe to embed inside a <script> element.
+sub getPreviewJSON {
+	my $style = shift;
+
+	my $preview = {
+		'models' => ref($style->{'models'}) eq 'ARRAY' ? $style->{'models'} : [],
+		'items' => ref($style->{'items'}) eq 'ARRAY' ? [ map { ref($_) eq 'HASH' ? $_ : {} } @{$style->{'items'}} ] : [],
+	};
+	for my $key (qw(background backgroundtype)) {
+		$preview->{$key} = $style->{$key} if defined($style->{$key}) && !ref($style->{$key});
+	}
+	my $json = eval { JSON::XS->new->ascii->canonical->encode($preview) };
+	if($@ || !defined($json)) {
+		$log->warn("Unable to encode style preview: $@");
+		return 'null';
+	}
+	$json =~ s/</\\u003c/g;
+	$json =~ s/>/\\u003e/g;
+	$json =~ s/&/\\u0026/g;
+	return $json;
 }
 
 sub saveHandler {

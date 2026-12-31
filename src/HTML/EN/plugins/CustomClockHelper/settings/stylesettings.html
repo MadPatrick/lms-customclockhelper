@@ -10,6 +10,7 @@
 	[% ELSE %]
 		[% IF pluginCustomClockHelperStyle %]
 			<input type="hidden" name="style" value="[% pluginCustomClockHelperStyle | html %]">
+			[% PROCESS plugins/CustomClockHelper/settings/stylepreview.html %]
 		[% END %]
 		<table border="0">
 			[% IF pluginCustomClockHelperStyle %]
