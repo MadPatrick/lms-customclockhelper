@@ -41,12 +41,12 @@
 	];
 	var FIELD_GROUPS = [
 		['position', /^(posx|posy|align|width|height|size)$/],
-		['look', /^(.*color|font|fontsize|shadow.)$/],
-		['advanced', /^(visibility.*|order|margin|animate|dynamic|scrolling|decodehtml|fonturl|fontfile|line.*|frame.*|clip.*|interval|refreshinterval|offset|step|noofrows|selected|separator|attr\..*|speed|initialangle|finalangle)$/],
+		['look', /^(.*color|font|fontfile|fontsize|shadow.)$/],
+		['advanced', /^(visibility.*|order|margin|animate|dynamic|scrolling|decodehtml|fonturl|line.*|frame.*|clip.*|interval|refreshinterval|offset|step|noofrows|selected|separator|attr\..*|speed|initialangle|finalangle)$/],
 		['content', /./]
 	];
 	var GROUP_ORDER = ['content', 'position', 'look', 'advanced'];
-	var FIELD_ORDER = ['itemtype', 'text', 'sdtformat', 'format', 'logotype', 'period', 'posx', 'posy', 'align', 'width', 'height', 'color', 'font', 'fontsize', 'shadowcolor', 'shadowx', 'shadowy'];
+	var FIELD_ORDER = ['itemtype', 'text', 'sdtformat', 'format', 'logotype', 'period', 'posx', 'posy', 'align', 'width', 'height', 'color', 'font', 'fontfile', 'fontsize', 'shadowcolor', 'shadowx', 'shadowy'];
 	var COLORS = [
 		['white', '#ffffff'], ['lightgray', '#cccccc'], ['gray', '#888888'], ['darkgray', '#444444'], ['black', '#000000'],
 		['lightred', '#ff0000'], ['red', '#cc0000'], ['darkred', '#880000'],
@@ -343,9 +343,19 @@
 			option.value = known.length - 1;
 			select.appendChild(option);
 		}
+		// The file name only shows to enter one that isn't in the list.
+		var custom = create('option', '', label('ui', 'custom'));
+		custom.value = 'custom';
+		select.appendChild(custom);
+		var fileRow = container.querySelector('tr[data-property=fontfile]');
+		fileRow.classList.add('cchHidden');
 		select.value = current();
 		select.addEventListener('change', function() {
 			var font = known[select.value];
+			fileRow.classList.toggle('cchHidden', !!font);
+			if (!font) {
+				file.focus();
+			}
 			if (font && (file.value !== font.file || url.value !== font.url)) {
 				file.value = font.file;
 				url.value = font.url;
