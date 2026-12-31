@@ -20,9 +20,9 @@
 		<select id="cchPreviewModel"></select>
 		<label><input type="checkbox" id="cchPreviewBoxes" checked>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_BOXES" | string %]</label>
 	</div>
-	<canvas id="cchPreviewCanvas" tabindex="0" width="480" height="272" style="border:1px solid #888;max-width:100%;cursor:crosshair;background:#000;"></canvas>
+	<canvas id="cchPreviewCanvas" tabindex="0" width="480" height="272" style="border:1px solid #888;cursor:crosshair;background:#000;"></canvas>
 	<div id="cchPreviewPos" style="font-family:monospace;height:1.4em;line-height:1.4em;overflow:hidden;"></div>
-	<div class="prefDesc" style="font-size:smaller;max-width:480px;">[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_DESC" | string %]</div>
+	<div class="prefDesc" style="font-size:smaller;max-width:480px;">[% IF pluginCustomClockHelperStyle %][% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_DESC" | string %][% ELSE %][% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_NEW_DESC" | string %][% END %]</div>
 </div>
 [% END %]
 <script type="text/javascript">
@@ -62,27 +62,29 @@ function preview(canvas, style) {
 	var changed = /[?&]itemtypechange=1/.test(location.search);
 	var backgroundImage = null;
 
-	var models = (style.models && style.models.length) ? style.models : ['touch'];
-	for (var m = 0; modelSelect && m < models.length; m++) {
-		if (SIZES[models[m]]) {
+	// Every model can be previewed; the first one of the style is shown first.
+	var styleModels = (style.models || []).filter(function(id) {
+		return SIZES[id];
+	});
+	if (modelSelect) {
+		Object.keys(SIZES).forEach(function(id) {
 			var option = document.createElement('option');
-			option.value = models[m];
-			option.text = models[m] + ' (' + SIZES[models[m]][0] + 'x' + SIZES[models[m]][1] + ')';
+			option.value = id;
+			option.text = id + ' (' + SIZES[id][0] + 'x' + SIZES[id][1] + ')';
 			modelSelect.appendChild(option);
-		}
-	}
-	if (modelSelect && !modelSelect.options.length) {
-		var fallback = document.createElement('option');
-		fallback.value = 'touch';
-		fallback.text = 'touch (480x272)';
-		modelSelect.appendChild(fallback);
+		});
+		modelSelect.value = styleModels[0] || 'touch';
 	}
 
-	if (style.background) {
-		backgroundImage = new Image();
-		backgroundImage.onload = draw;
-		backgroundImage.src = style.background;
+	function loadBackground(url) {
+		backgroundImage = null;
+		if (url) {
+			backgroundImage = new Image();
+			backgroundImage.onload = draw;
+			backgroundImage.src = url;
+		}
 	}
+	loadBackground(style.background);
 
 	// The gallery has no model selection, it shows the Touch.
 	function model() {
@@ -460,6 +462,21 @@ function preview(canvas, style) {
 			if (event.target.name && /^(combobox_)?itemproperty_/.test(event.target.name)) {
 				changed = true;
 			}
+			// The preview follows the general settings too.
+			var name = event.target.name || '';
+			var model = name.match(/^property_models_(.+)$/);
+			if (model && SIZES[model[1]]) {
+				var checked = Object.keys(SIZES).filter(function(id) {
+					var box = form.elements['property_models_' + id];
+					return box && box.checked;
+				});
+				modelSelect.value = event.target.checked ? model[1] : (checked[0] || 'touch');
+				modelSelect.dispatchEvent(new Event('change'));
+			} else if (name === 'property_backgroundtype') {
+				style.backgroundtype = event.target.value;
+			} else if (name === 'property_background' && event.type === 'change') {
+				loadBackground(event.target.value);
+			}
 			draw();
 		};
 		form.addEventListener('input', formChanged);
@@ -476,7 +493,7 @@ for (var i = 0; i < canvases.length; i++) {
 	preview(canvases[i], styles[i]);
 }
 [% ELSE %]
-preview(document.getElementById('cchPreviewCanvas'), [% pluginCustomClockHelperPreview || 'null' %]);
+preview(document.getElementById('cchPreviewCanvas'), [% pluginCustomClockHelperPreview || '{}' %]);
 [% END %]
 })();
 </script>

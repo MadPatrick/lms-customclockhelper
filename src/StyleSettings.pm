@@ -207,6 +207,10 @@ sub handler {
 		}
 	}	
 	foreach my $item (@properties) {
+		my $token = 'SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLEPROP_'.uc($item->{'id'});
+		if(Slim::Utils::Strings::stringExists($token)) {
+			$item->{'label'} = Slim::Utils::Strings::string($token);
+		}
 		if($item->{'id'} =~ /^models$/) {
 			$item->{'type'} = 'checkboxes';
 			my @values;

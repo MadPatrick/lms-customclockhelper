@@ -98,6 +98,42 @@ SETUP_PLUGIN_CUSTOMCLOCKHELPER_GALLERY_DESC
 	EN	Your own styles for the Touch. Click a preview to change the style.
 	NL	Je eigen stijlen voor de Touch. Klik op een voorbeeld om de stijl aan te passen.
 
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLEPROP_NAME
+	EN	Name
+	NL	Naam
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLEPROP_CONTRIBUTORS
+	EN	Made by
+	NL	Gemaakt door
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLEPROP_MODELS
+	EN	Models
+	NL	Modellen
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLEPROP_BACKGROUND
+	EN	Background image (URL)
+	NL	Achtergrondafbeelding (URL)
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLEPROP_BACKGROUNDTYPE
+	EN	Background color
+	NL	Achtergrondkleur
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLEPROP_BACKGROUNDDYNAMIC
+	EN	Reload background
+	NL	Achtergrond vernieuwen
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLEPROP_CLOCKPOSX
+	EN	Clock from the left (x)
+	NL	Klok vanaf links (x)
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLEPROP_CLOCKPOSY
+	EN	Clock from the top (y)
+	NL	Klok vanaf boven (y)
+
+SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_NEW_DESC
+	EN	Enter a name, choose the models and press Save. Then you can add items to the style.
+	NL	Geef de stijl een naam, kies de modellen en druk op Opslaan. Daarna kun je er regels aan toevoegen.
+
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_PREVIEW_BOXES
 	EN	Show item outlines
 	NL	Toon kaders van items

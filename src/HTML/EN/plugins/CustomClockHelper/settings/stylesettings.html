@@ -8,8 +8,6 @@
 	[% ELSIF !licensed %]
 		<p><b>[% "PLUGIN_CUSTOMCLOCKHELPER_LICENSE_REQUIRED" | string %]</b></p>
 	[% ELSE %]
-		[% IF pluginCustomClockHelperStyle %]
-			<input type="hidden" name="style" value="[% pluginCustomClockHelperStyle | html %]">
 			<style type="text/css">
 				#cchEditor { display: flex; flex-wrap: wrap; gap: 0 2em; align-items: flex-start; }
 				#cchEditor > #cchPreview { position: sticky; top: 0; flex: 0 1 auto; max-width: 100%; }
@@ -17,14 +15,21 @@
 				#cchItem td { padding: 3px 8px 3px 0; }
 				#cchItem input[type=text], #cchItem select { max-width: 100%; width: auto; }
 				#cchStyle { margin-top: 1em; }
-				#cchStyle td { padding: 1px 8px 1px 0; vertical-align: middle; }
-				#cchStyle table table { border-spacing: 0; }
-				#cchStyle .cchCheckbox { display: inline-block; margin-right: 1.5em; white-space: nowrap; }
+				#cchEditor .cchStyleTable td, .cchStyleTable td { padding: 1px 8px 1px 0; vertical-align: middle; }
+				.cchStyleTable table { border-spacing: 0; }
+				#cchEditor .cchStyleTable { width: 100%; }
+				#cchEditor .cchStyleTable td:first-child { width: 1%; }
+				#cchEditor .cchStyleTable input[type=text] { width: 100%; max-width: 26em; box-sizing: border-box; }
+				#cchPreviewCanvas { max-width: min(100%, 560px); max-height: 600px; }
+				.cchStyleTable .cchCheckbox { display: inline-block; margin-right: 1.5em; white-space: nowrap; }
 				#cchStyle > summary { cursor: pointer; font-weight: bold; padding: 0.5em 0; }
 			</style>
 			<div id="cchEditor">
 				[% PROCESS plugins/CustomClockHelper/settings/stylepreview.html %]
-				<div id="cchItem"><table border="0">
+				<div id="cchItem">
+		[% IF pluginCustomClockHelperStyle %]
+				<input type="hidden" name="style" value="[% pluginCustomClockHelperStyle | html %]">
+				<table border="0">
 				<tr><td><b>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLESETTINGS_ITEMS"|string %]</b></td><td>
 					<select name="items" id="cchItemPicker" onchange="location.href=options[selectedIndex].value">
 					<option name="0" id="0" value="[% webroot %]settings/server/plugins/CustomClockHelper/settings/stylesettings.html?style=[% pluginCustomClockHelperStyle | uri %]"></option>
@@ -102,7 +107,7 @@
 			[% PROCESS plugins/CustomClockHelper/settings/styleitemeditor.html %]
 			<details id="cchStyle"><summary>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLE_PROPERTIES" | string %]</summary>
 		[% END %]
-		<table border="0">
+		<table border="0" class="cchStyleTable">
 			[% IF pluginCustomClockHelperStyle %]
 				<tr><td colspan="2">
 					<input type="button" value="[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLESETTINGS_EXPORT"|string %]" onClick="window.open('[% webroot %]plugins/CustomClockHelper/export.binfile?style=[% pluginCustomClockHelperStyle | uri %]')">
@@ -112,7 +117,7 @@
 			[%- FOREACH property IN pluginCustomClockHelperStyleProperties %]
 				<tr>
 					[%- propertyid = "property_" _ property.id %]
-					<td nowrap><label for="[% propertyid %]">[% property.id | html %]</label></td><td>
+					<td nowrap><label for="[% propertyid %]">[% property.label || property.id | html %]</label></td><td>
 					[% IF property.type == 'singlelist' %]
 						<table border="0">
 							<tr><td>
@@ -147,7 +152,7 @@
 				</tr>
 			[%- END %]
 		</table>
-		[% IF pluginCustomClockHelperStyle %]</details>[% END %]
+		[% IF pluginCustomClockHelperStyle %]</details>[% ELSE %]</div></div>[% END %]
 	[% END %]
 [% PROCESS settings/footer.html %]
 
