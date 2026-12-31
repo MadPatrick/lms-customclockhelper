@@ -15,6 +15,7 @@
 	#cchItem tr.cchItemRow > td { vertical-align: middle; }
 	#cchItem tr.cchItemRow > td:first-child { width: 11em; white-space: normal; }
 	#cchItem .cchHidden { display: none !important; }
+	#cchItem .cchInactive { opacity: 0.5; }
 </style>
 <script type="text/javascript">
 (function() {
@@ -180,7 +181,7 @@
 			if (none) {
 				none.setAttribute('aria-pressed', input.value === '');
 				['shadowx', 'shadowy'].forEach(function(id) {
-					container.querySelector('tr[data-property=' + id + ']').classList.toggle('cchHidden', input.value === '');
+					container.querySelector('tr[data-property=' + id + ']').classList.toggle('cchInactive', input.value === '');
 				});
 			}
 		}

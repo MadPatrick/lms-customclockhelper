@@ -571,12 +571,12 @@ SETUP_PLUGIN_CUSTOMCLOCKHELPER_PROP_SHADOWCOLOR
 	NL	Schaduw
 
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_PROP_SHADOWX
-	EN	Shadow to the right
-	NL	Schaduw naar rechts
+	EN	Shadow X (to the right)
+	NL	Schaduw X (naar rechts)
 
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_PROP_SHADOWY
-	EN	Shadow down
-	NL	Schaduw omlaag
+	EN	Shadow Y (down)
+	NL	Schaduw Y (omlaag)
 
 SETUP_PLUGIN_CUSTOMCLOCKHELPER_PROP_ORDER
 	EN	Layer (higher = in front)
