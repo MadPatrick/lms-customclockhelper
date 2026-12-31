@@ -304,15 +304,20 @@
 		update();
 	}
 
-	// One list that fills in both the font file and the font URL. Fonts from
-	// elsewhere can still be entered in those two fields.
+	// The fonts behind the font URL of the style. A style without a URL gets the
+	// one of the font that is chosen. The URL of the item itself only holds
+	// fonts of the applet, or an address of an older style.
 	function fontRow() {
 		var file = field('fontfile'), url = field('fonturl');
+		var styleUrl = form.elements['property_fonturl'];
+		var fillStyleUrl = styleUrl.value === '';
 		var known = [
 			{ file: '', url: '', name: label('ui', 'defaultfont') },
 			{ file: 'FreeSans.ttf', url: 'FreeSans.ttf', name: 'FreeSans' },
 			{ file: 'FreeSansBold.ttf', url: 'FreeSansBold.ttf', name: 'FreeSans Bold' }
-		].concat(fonts);
+		].concat(fonts.map(function(font) {
+			return { file: font.file, url: '', name: font.name, source: font.url };
+		}));
 		var row = create('tr', 'cchItemRow');
 		row.setAttribute('data-property', 'font');
 		row.appendChild(create('td')).appendChild(create('label'));
@@ -320,7 +325,7 @@
 		var own = null;
 		function current() {
 			for (var i = 0; i < known.length; i++) {
-				if (known[i].file === file.value && known[i].url === url.value) {
+				if (known[i].file === file.value && known[i].url === url.value && (!known[i].source || styleUrl.value)) {
 					return i;
 				}
 			}
@@ -344,9 +349,21 @@
 			if (font && (file.value !== font.file || url.value !== font.url)) {
 				file.value = font.file;
 				url.value = font.url;
+				if (fillStyleUrl && font.source) {
+					styleUrl.value = font.source;
+					changed(styleUrl);
+				}
 				changed(file);
 			}
 		});
+		file.addEventListener('input', function() {
+			if (!/^http/.test(url.value)) {
+				url.value = '';
+			}
+		});
+		if (!/^http/.test(url.value)) {
+			container.querySelector('tr[data-property=fonturl]').classList.add('cchHidden');
+		}
 		return row;
 	}
 

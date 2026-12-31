@@ -23,6 +23,7 @@ use strict;
 use Archive::Zip qw(:ERROR_CODES);
 use File::Temp;
 use LWP::UserAgent;
+use Storable qw(dclone);
 
 use Slim::Utils::Log;
 
@@ -41,20 +42,79 @@ sub getUrls {
 	my %urls = ();
 	my $styles = Plugins::CustomClockHelper::Plugin::getStyles(1);
 	for my $style (values %$styles) {
-		for my $item (@{$style->{'items'}}) {
-			my $url = $item->{'fonturl'};
-			$urls{$url} = 1 if defined($url) && !ref($url) && $url =~ m{^https?://}i;
+		for my $source ($style, @{$style->{'items'}}) {
+			$urls{$source->{'fonturl'}} = 1 if _isHttp($source->{'fonturl'});
 		}
 	}
 	return sort keys %urls;
 }
 
-# [ { url, file, name } ] sorted by name. The applet stores fonts by file name,
-# so a file that several URLs offer is listed once.
+sub _isHttp {
+	my $url = shift;
+	return defined($url) && !ref($url) && $url =~ m{^https?://}i;
+}
+
+# A copy of the style with one font URL for the whole style. Styles made before
+# that setting existed have the URL in every item. Items keep only a URL that
+# the one of the style can't replace.
+sub normalizeStyle {
+	my $style = shift;
+
+	return $style if ref($style) ne 'HASH' || ref($style->{'items'}) ne 'ARRAY';
+	$style = dclone($style);
+	my @items = grep { ref($_) eq 'HASH' && defined($_->{'fontfile'}) && !ref($_->{'fontfile'}) && $_->{'fontfile'} ne '' } @{$style->{'items'}};
+	my %own = map { $_ => 1 } getUrls();
+
+	if(!defined($style->{'fonturl'})) {
+		my %count = ();
+		for my $item (@items) {
+			my $url = $item->{'fonturl'};
+			if(!defined($url) || $url eq '') {
+				# Drawn in the default font until now, keep it that way
+				$item->{'fontfile'} = '';
+			}elsif(_isHttp($url) && $url !~ /\.ttf$/i) {
+				$count{$url}++;
+			}
+		}
+		# The one used most, but a URL that works goes first
+		my %works = map { $_ => ($own{$_} && %{_load($_)} ? 1 : 0) } keys %count;
+		my ($url) = sort { $works{$b} <=> $works{$a} || $count{$b} <=> $count{$a} || $a cmp $b } keys %count;
+		$style->{'fonturl'} = defined($url) ? $url : '';
+	}
+	my $url = $style->{'fonturl'};
+	if(_isHttp($url)) {
+		# The applet stores fonts by file name, so the same file name is the
+		# same font whatever URL it came from.
+		my $fonts = $own{$url} ? _load($url) : {};
+		for my $item (@items) {
+			$item->{'fonturl'} = '' if _isHttp($item->{'fonturl'}) && ($item->{'fonturl'} eq $url || $fonts->{$item->{'fontfile'}});
+		}
+	}
+	return $style;
+}
+
+# The items as the applet expects them, with the font URL in every item that
+# uses a font of the style.
+sub expandItems {
+	my $style = shift;
+
+	my ($url, $items) = @$style{qw(fonturl items)};
+	return $items if !_isHttp($url) || ref($items) ne 'ARRAY';
+	return [ map {
+		ref($_) eq 'HASH' && defined($_->{'fontfile'}) && $_->{'fontfile'} ne '' && (!defined($_->{'fonturl'}) || $_->{'fonturl'} eq '')
+			? { %$_, 'fonturl' => $url } : $_
+	} @$items ];
+}
+
+# [ { url, file, name } ] sorted by name, of one URL or of all of them. The
+# applet stores fonts by file name, so a file that several URLs offer is listed
+# once.
 sub getFonts {
+	my $only = shift;
+
 	my @fonts = ();
 	my %seen = ();
-	for my $url (getUrls()) {
+	for my $url (grep { !$only || $_ eq $only } getUrls()) {
 		my $found = _load($url);
 		push @fonts, map { { 'url' => $url, 'file' => $_, 'name' => $found->{$_}->{'name'} } } grep { !$seen{$_}++ } sort keys %$found;
 	}

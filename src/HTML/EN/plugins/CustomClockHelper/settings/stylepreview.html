@@ -248,6 +248,12 @@ function preview(canvas, style) {
 		var fallback = 'FreeSans, Arial, Helvetica, sans-serif';
 		var url = str(item.fonturl, '');
 		var file = str(item.fontfile, url.replace(/^.*\//, ''));
+		if (!url && file) {
+			url = str(style.fonturl, '');
+			if (!url) {
+				file = '';
+			}
+		}
 		if (/^http/.test(url) && window.FontFace) {
 			var key = url + '\n' + file;
 			if (!families[key]) {
@@ -501,6 +507,8 @@ function preview(canvas, style) {
 				style.backgroundtype = event.target.value;
 			} else if (name === 'property_background' && event.type === 'change') {
 				loadBackground(event.target.value);
+			} else if (name === 'property_fonturl' && event.type === 'change') {
+				style.fonturl = event.target.value.trim();
 			}
 			draw();
 		};

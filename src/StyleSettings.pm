@@ -176,6 +176,7 @@ sub handler {
 	}elsif(defined($params->{'style'})) {
 		$style = Plugins::CustomClockHelper::Plugin->getStyle($params->{'style'});
 	}
+	$style = Plugins::CustomClockHelper::Fonts::normalizeStyle($style) if defined($style);
 
 	my @properties = ();
 	if(defined($style)) {
@@ -190,7 +191,7 @@ sub handler {
 		}
 	}
 
-	my @availableProperties = qw(name models contributors background backgroundtype backgrounddynamic clockposx clockposy);
+	my @availableProperties = qw(name models contributors background backgroundtype backgrounddynamic clockposx clockposy fonturl);
 	foreach my $availableProperty (@availableProperties) {
 		my $found = 0;
 		foreach my $property (@properties) {
@@ -1031,7 +1032,7 @@ sub handler {
 		$params->{'pluginCustomClockHelperPreview'} = getPreviewJSON($style);
 		$params->{'pluginCustomClockHelperLabels'} = getLabelsJSON($style, \@itemproperties);
 		if(grep { $_->{'id'} eq 'fontfile' } @itemproperties) {
-			$params->{'pluginCustomClockHelperFonts'} = encodeForScript(Plugins::CustomClockHelper::Fonts::getFonts());
+			$params->{'pluginCustomClockHelperFonts'} = encodeForScript(Plugins::CustomClockHelper::Fonts::getFonts($style->{'fonturl'}));
 		}
 	}
 	$params->{'pluginCustomClockHelperStyleProperties'} = \@properties;
@@ -1098,7 +1099,7 @@ sub getPreview {
 		'models' => ref($style->{'models'}) eq 'ARRAY' ? $style->{'models'} : [],
 		'items' => ref($style->{'items'}) eq 'ARRAY' ? [ map { ref($_) eq 'HASH' ? $_ : {} } @{$style->{'items'}} ] : [],
 	};
-	for my $key (qw(background backgroundtype)) {
+	for my $key (qw(background backgroundtype fonturl)) {
 		$preview->{$key} = $style->{$key} if defined($style->{$key}) && !ref($style->{$key});
 	}
 	return $preview;
@@ -1136,6 +1137,7 @@ sub saveHandler {
 			return undef;
 		}
 		$oldStyle ||= { 'items' => [] };
+		$oldStyle = Plugins::CustomClockHelper::Fonts::normalizeStyle($oldStyle);
 		if(defined($itemId) && $itemId ne '' && ($itemId !~ /^\d+$/ || $itemId < 1 || $itemId > scalar(@{$oldStyle->{'items'}}) + 1 || ($params->{'itemdelete'} && $itemId > scalar(@{$oldStyle->{'items'}})))) {
 			$log->error("Invalid style item number: $itemId");
 			return undef;
@@ -1198,6 +1200,9 @@ sub saveHandler {
 					}
 				}
 			}
+			# Missing when the page was opened before this setting existed
+			$style->{'fonturl'} = $oldStyle->{'fonturl'} if !defined($style->{'fonturl'});
+			$style->{'fonturl'} =~ s/^\s+|\s+$//g if defined($style->{'fonturl'});
 			if(!exists $style->{'items'}) {
 				my @empty = ();
 				$style->{'items'} = \@empty;

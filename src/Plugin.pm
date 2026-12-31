@@ -535,7 +535,9 @@ sub getStyles {
 # renamed LOCAL style even when the online catalog snapshot is incomplete.
 sub _withStyleId {
 	my ($key, $style, $isLocal) = @_;
-	return { %$style, items => _expandShadows($style->{'items'}), styleid => $key, source => ($isLocal ? 'local' : 'online') };
+	my $result = { %$style, items => _expandShadows(Plugins::CustomClockHelper::Fonts::expandItems($style)), styleid => $key, source => ($isLocal ? 'local' : 'online') };
+	delete $result->{'fonturl'};
+	return $result;
 }
 
 # The applet can't draw shadows, so a text with a shadow colour is sent as two
