@@ -4,7 +4,7 @@
 [% IF subpages.size>1 %]
 [% WRAPPER settingGroup title="SETUP_PLUGIN_CUSTOMCLOCKHELPER_SECTION" desc="SETUP_PLUGIN_CUSTOMCLOCKHELPER_SECTION_DESC" %]
 	<select class="stdedit" name="subpage" id="subpage" onchange="if(options[selectedIndex].value) location.href=options[selectedIndex].value">
-		[%# New and import are buttons, so on their pages no entry of the list is active. %]
+		[%# New, import and the various settings are buttons, so on their pages no entry of the list is active. %]
 		[% IF subpageaction %]<option value="" selected>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_CHOOSESTYLE" | string | html %]</option>[% END %]
 		[% FOREACH group = subpagegroups %]
 			[% IF group.id != 'general' %]<optgroup label="[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLEGROUP_$group.id" | upper | string | html %]">[% END %]

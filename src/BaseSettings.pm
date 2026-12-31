@@ -80,7 +80,7 @@ sub handler {
 		} qw(own general online)
 	];
 	$params->{'subpage'} = $class->currentPage($client,$params);
-	$params->{'subpageactions'} = [ map { { 'id' => $_, 'page' => $actions{$_}->{'page'} } } grep { $actions{$_} } qw(new import) ];
+	$params->{'subpageactions'} = [ map { { 'id' => $_, 'page' => $actions{$_}->{'page'} } } grep { $actions{$_} } qw(new import settings) ];
 	($params->{'subpageaction'}) = grep { $actions{$_}->{'name'} eq $params->{'subpage'} } keys %actions;
 	$params->{'licensemanager'} = 1; #Plugins::CustomClockHelper::Plugin::isPluginsInstalled($client,'LicenseManagerPlugin');
 	#my $validateRequest = Slim::Control::Request::executeRequest($client,['licensemanager','validate','application:CustomClock']);

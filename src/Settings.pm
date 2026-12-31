@@ -59,6 +59,7 @@ sub pages {
 	my %page = (
 		'name' => Slim::Utils::Strings::string('SETUP_PLUGIN_CUSTOMCLOCKHELPER_SETTINGS'),
 		'page' => page(),
+		'action' => 'settings',
 	);
 	push @pages,\%page;
 	return \@pages;
