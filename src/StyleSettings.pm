@@ -1082,7 +1082,7 @@ sub getGallery {
 		my $style = $styles->{$key};
 		next if !grep { defined($_) && !ref($_) && $_ eq 'touch' } (ref($style->{'models'}) eq 'ARRAY' ? @{$style->{'models'}} : ());
 		push @gallery, { 'name' => $key, 'page' => page()."?style=".escape($key) };
-		push @previews, getPreview($style);
+		push @previews, getPreview(Plugins::CustomClockHelper::Fonts::normalizeStyle($style));
 	}
 	return (\@gallery, encodeForScript(\@previews));
 }
