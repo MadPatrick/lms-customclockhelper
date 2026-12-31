@@ -104,7 +104,6 @@
 					[%- END %]
 				</table></div>
 			</div>
-			[% PROCESS plugins/CustomClockHelper/settings/styleitemeditor.html %]
 			<details id="cchStyle"><summary>[% "SETUP_PLUGIN_CUSTOMCLOCKHELPER_STYLE_PROPERTIES" | string %]</summary>
 		[% END %]
 		<table border="0" class="cchStyleTable">
@@ -151,7 +150,9 @@
 				</tr>
 			[%- END %]
 		</table>
-		[% IF pluginCustomClockHelperStyle %]</details>[% ELSE %]</div></div>[% END %]
+		[% IF pluginCustomClockHelperStyle %]</details>
+			[% PROCESS plugins/CustomClockHelper/settings/styleitemeditor.html %]
+		[% ELSE %]</div></div>[% END %]
 	[% END %]
 [% PROCESS settings/footer.html %]
 
